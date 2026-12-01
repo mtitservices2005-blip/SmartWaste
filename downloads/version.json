@@ -1,9 +1,9 @@
 {
-  "versionName": "1.0.3",
-  "versionCode": 2026111011,
+  "versionName": "1.0.4",
+  "versionCode": 2026120112,
   "apkUrl": "SmartWaste-Conductor.apk",
-  "sha256": "52f138fa43a8e4d4cc11eb289f0bf19255b07860d6da76df7c5d663e80bafb9c",
-  "sizeBytes": 4093602,
-  "notes": "Chequeo mecánico del camión antes de salir",
-  "publishedAt": "2026-11-10T22:54:48.614Z"
+  "sha256": "77f191ede1f23fcfe61efd57a5ff4ba40f6df25b2a3c4fccd8408cf40c2dc40d",
+  "sizeBytes": 4129088,
+  "notes": "Modo offline: trabaja y abre la app sin internet",
+  "publishedAt": "2026-12-01T16:52:55.543Z"
 }
