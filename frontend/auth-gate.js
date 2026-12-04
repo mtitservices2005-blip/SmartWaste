@@ -13,7 +13,7 @@
 import { driverAuthOptions, isConnectivityError } from '../shared/session-restore.js';
 import { createIdentityProvider } from '../shared/core-ports.js';
 import { demoLine, isDemoUi } from './ui-mode.js';
-import { renderStaffLogin } from './components/login-screens.js';
+import { renderStaffLogin, initLoginCarousel } from './components/login-screens.js';
 import { validateLogin, loginErrorMessage, googleErrorMessage, FORGOT_MESSAGE, NO_ACCESS_MESSAGE } from '../shared/login-form.js';
 import { renderDriverAccess } from './components/driver-screens.js';
 import { decideDriverAccess, DRIVER_ACCESS_DENIED_MESSAGE } from '../shared/driver-access.js';
@@ -174,6 +174,7 @@ function renderOverlay(errorMessage = '') {
   overlay.className = 'sw-login-overlay';
   overlay.innerHTML = renderStaffLogin({ demo: isDemoUi(config), googleEnabled: Boolean(config?.googleLogin), errorMessage });
   document.body.append(overlay);
+  initLoginCarousel(overlay, { reducedMotion: Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) });
   return overlay;
 }
 
