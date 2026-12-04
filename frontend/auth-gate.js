@@ -349,14 +349,6 @@ export async function initAuthGate() {
       resolve(resolved.ctx);
     }
 
-    overlay.querySelector('#skipToPublic')?.addEventListener('click', (event) => {
-      event.preventDefault();
-      overlay.remove();
-      applySectionVisibility(pickVisibleSections(null));
-      applyOpsViewVisibility(pickVisibleOpsViews(null));
-      resolve(null);
-    });
-
     overlay.querySelector('#driverLoginForm, #authForm').addEventListener('submit', async (event) => {
       event.preventDefault();
       showError('');

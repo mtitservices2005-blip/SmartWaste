@@ -1,5 +1,5 @@
 // SW-088: pantalla de acceso web del personal (diseño Mando): mapa con lema a la izquierda y formulario a la
-// derecha. HTML puro; todo texto dinámico pasa por escapeHtml. No hay registro: las cuentas las crea el administrador.
+// derecha. HTML puro; todo texto dinámico pasa por escapeHtml. Las cuentas del personal las crea el administrador; un ayuntamiento nuevo solo pide acceso (SW-122) y Master Admin lo aprueba.
 import { escapeHtml as e } from './button.js';
 
 const G_LOGO = '<span class="sw-login__glogo" aria-hidden="true">G</span>';
@@ -14,7 +14,7 @@ const MAP = `<svg class="sw-login__svg" viewBox="0 0 640 700" preserveAspectRati
 </svg>`;
 
 export function renderStaffLogin({ demo = false, googleEnabled = false, errorMessage = '' } = {}) {
-  const sub = demo ? 'Gestión de residuos para Laguna Salada. Datos de ejemplo.' : 'Gestión de residuos para Laguna Salada.';
+  const sub = demo ? 'Gestión de residuos para tu ayuntamiento. Datos de ejemplo.' : 'Gestión de residuos para tu ayuntamiento.';
   const google = googleEnabled
     ? `<button type="button" class="sw-login__google" data-staff-google>${G_LOGO}<span>Continuar con Google</span></button><p class="sw-login__or"><span>o con tu correo</span></p>`
     : '';
@@ -41,8 +41,8 @@ export function renderStaffLogin({ demo = false, googleEnabled = false, errorMes
           <button type="submit" class="sw-login__cta">Entrar</button>
         </form>
         ${note}
-        <p class="sw-login__foot">¿No tienes acceso? Pídele a tu administrador que te cree la cuenta.</p>
-        <p class="sw-login__foot"><a href="#ciudadania" id="skipToPublic">Portal ciudadano</a></p>
+        <p class="sw-login__foot">Si ya eres parte de un ayuntamiento, pídele a tu administrador que te cree la cuenta.</p>
+        <p class="sw-login__foot">¿Tu ayuntamiento aún no usa SmartWaste? <a href="/solicitar-acceso">Solicitar acceso</a></p>
       </div>
     </div>
   </section>`;
