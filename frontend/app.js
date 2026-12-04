@@ -34,6 +34,8 @@ import { buildChecklist } from '../shared/onboarding-checklist.js';
 import { renderChecklist } from './components/onboarding-checklist-screen.js';
 import { createMunicipalityAccount, credentialsMessage } from '../shared/municipality-onboarding.js';
 import { renderNewMunicipality } from './components/municipality-onboarding-screen.js';
+import { fetchSignupRequests, reviewSignupRequest } from '../shared/municipality-signup.js';
+import { renderSignupRequests } from './components/signup-screens.js';
 import { renderMetricsReport, renderImpactReport } from '../shared/report-html.js';
 import { printReport } from './report-print.js';
 import { initAuthGate, readSupabaseConfig, getAuthClient, isDriverApp } from './auth-gate.js';
@@ -2106,6 +2108,33 @@ const MUNICIPALITY_STATUS = { onboarding: 'En instalación', active: 'Activo' };
 // SW-120: alta de un ayuntamiento nuevo (ayuntamiento + administrador con contraseña temporal + licencia de prueba).
 let masterNew = { open: false, busy: false, error: '', created: null, values: {} };
 function renderMasterNewMunicipality() { return renderNewMunicipality(masterNew); }
+// SW-122: solicitudes de acceso que llegan desde /solicitar-acceso. Aprobar genera un enlace de un solo uso (7 días) que se muestra una vez.
+let masterSignupRequests = { items: [], link: null, busyId: '', message: '' };
+function renderMasterSignupRequests() { return renderSignupRequests({ requests: masterSignupRequests.items, link: masterSignupRequests.link, busyId: masterSignupRequests.busyId, message: masterSignupRequests.message }); }
+function refreshMasterSignupRequests() { const el = document.getElementById('masterSignupRequests'); if (el) el.innerHTML = renderMasterSignupRequests(); }
+async function loadMasterSignupRequests() {
+  const result = await fetchSignupRequests(getAuthClient());
+  if (result.ok) masterSignupRequests = { ...masterSignupRequests, items: result.data };
+  refreshMasterSignupRequests();
+}
+async function handleMasterSignupClick(target) {
+  if (target.closest('[data-signup-copy]')) {
+    const status = document.querySelector('[data-signup-copy-status]');
+    try { await navigator.clipboard.writeText(masterSignupRequests.link?.url ?? ''); if (status) status.textContent = 'Enlace copiado.'; }
+    catch { if (status) status.textContent = 'No se pudo copiar. Selecciona y copia el enlace de arriba.'; }
+    return;
+  }
+  const approve = target.closest('[data-signup-approve]');
+  const reject = target.closest('[data-signup-reject]');
+  const requestId = approve?.dataset.signupApprove ?? reject?.dataset.signupReject;
+  if (!requestId || masterSignupRequests.busyId) return;
+  let note = '';
+  if (reject) { note = window.prompt('Motivo del rechazo (opcional):', '') ?? null; if (note === null) return; }
+  masterSignupRequests = { ...masterSignupRequests, busyId: requestId, message: '' }; refreshMasterSignupRequests();
+  const result = await reviewSignupRequest(getAuthClient(), { requestId, action: approve ? 'approve' : 'reject', note, origin: window.location.origin });
+  masterSignupRequests = { ...masterSignupRequests, busyId: '', message: result.ok ? (approve ? '' : 'Solicitud rechazada.') : result.message, link: result.ok && approve ? { requestId, url: result.link, expiresAt: result.expiresAt } : (result.ok ? null : masterSignupRequests.link) };
+  await loadMasterSignupRequests();
+}
 function refreshMasterNewMunicipality() { const el = document.getElementById('masterNewMunicipality'); if (el) el.innerHTML = renderMasterNewMunicipality(); }
 async function reloadMasterMunicipalities() {
   const client = getAuthClient();
@@ -2149,7 +2178,7 @@ function renderMasterMunicipalities() {
 }
 function renderMaster() {
   // SW-112: en producción solo se listan los municipios reales (parámetros de costo); sin tarjetas de demostración ni "arquitectura futura".
-  if (HIDE_DEMO) return `<section id="master" class="section card"><h2>Master Admin MT IT Services</h2><p class="demo">Plataforma: municipios, suscripción y consumo. Los datos y parámetros de cada ayuntamiento los administra cada ayuntamiento en su Configuración.</p><h3>Nuevo ayuntamiento</h3><div id="masterNewMunicipality">${renderMasterNewMunicipality()}</div><h3>Municipios</h3><div class="panel-grid" id="masterMunicipalities">${renderMasterMunicipalities()}</div></section>`;
+  if (HIDE_DEMO) return `<section id="master" class="section card"><h2>Master Admin MT IT Services</h2><p class="demo">Plataforma: municipios, suscripción y consumo. Los datos y parámetros de cada ayuntamiento los administra cada ayuntamiento en su Configuración.</p><h3>Solicitudes de acceso</h3><div id="masterSignupRequests">${renderMasterSignupRequests()}</div><h3>Nuevo ayuntamiento</h3><div id="masterNewMunicipality">${renderMasterNewMunicipality()}</div><h3>Municipios</h3><div class="panel-grid" id="masterMunicipalities">${renderMasterMunicipalities()}</div></section>`;
   return `<section id="master" class="section card"><h2>Master Admin MT IT Services</h2><p class="demo">${demoNotice}</p><div class="panel-grid">${municipalities.map((m) => `<article class="card"><h3>${m.name}</h3><p>Plan: ${m.plan}</p><p>Camiones: ${m.trucks} · Rutas: ${m.routes} · Usuarios: ${m.users}</p>${pill(m.status.toLowerCase().includes('operativo') ? 'active' : 'assigned')}<button class="btn-primary" data-onboarding="${m.id}">Onboarding demo</button><p class="demo" data-onboarding-status="${m.id}"></p></article>`).join('')}</div><h3>Municipios reales</h3><div class="panel-grid" id="masterMunicipalities">${renderMasterMunicipalities()}</div><h3>Arquitectura futura</h3><p>${pilotMunicipality.integrationsReady.join(' · ')}</p></section>`;
 }
 
@@ -3460,6 +3489,7 @@ document.addEventListener('click', (event) => {
   const licenseButton = event.target.closest('[data-license-open], [data-license-cancel], [data-license-confirm], [data-license-create], [data-license-save], [data-license-pay], [data-license-suspend], [data-license-reactivate], [data-license-billed]');
   if (licenseButton) handleLicenseClick(licenseButton);
   if (event.target.closest('[data-onboard-open], [data-onboard-cancel], [data-onboard-done], [data-onboard-copy]')) handleMasterNewClick(event.target);
+  if (event.target.closest('[data-signup-approve], [data-signup-reject], [data-signup-copy]')) handleMasterSignupClick(event.target);
   const cfgTab = event.target.closest('[data-config-tab]');
   if (cfgTab) showConfigTab(cfgTab.dataset.configTab);
   const defectBtn = event.target.closest('[data-defect-to]');
@@ -3950,6 +3980,7 @@ async function fetchMunicipalityUsage(client, municipalityId) {
 }
 async function hydrateMasterRealMunicipalities() {
   const client = getAuthClient();
+  loadMasterSignupRequests();
   const result = await fetchRealMunicipalities(client);
   if (!result.ok || !result.data.length) return; // sin cliente, sin permiso o sin municipios: se queda el aviso vacío
   masterRealMunicipalities = result.data;

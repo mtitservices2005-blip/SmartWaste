@@ -22,6 +22,8 @@ const DIST_DIR = fileURLToPath(new URL('../dist', import.meta.url));
 const DIST_SHARED_DIR = fileURLToPath(new URL('../dist/shared', import.meta.url));
 const INDEX_HTML_PATH = fileURLToPath(new URL('../dist/index.html', import.meta.url));
 const EN_VIVO_HTML_PATH = fileURLToPath(new URL('../dist/en-vivo.html', import.meta.url));
+const SOLICITAR_ACCESO_HTML_PATH = fileURLToPath(new URL('../dist/solicitar-acceso.html', import.meta.url));
+const REGISTRO_HTML_PATH = fileURLToPath(new URL('../dist/registro.html', import.meta.url));
 const CONFIG_START = '<!-- SMARTWASTE_SUPABASE_CONFIG:START (generado por scripts/build-frontend-config.mjs) -->';
 const CONFIG_END = '<!-- SMARTWASTE_SUPABASE_CONFIG:END -->';
 
@@ -106,5 +108,8 @@ if (!url || !anonKey) {
   writeSupabaseConfigIntoIndexHtml(injected);
   // SW-097: la página pública /en-vivo necesita la misma config (solo usa url y anonKey).
   writeSupabaseConfigIntoIndexHtml(injected, EN_VIVO_HTML_PATH, './en-vivo.js');
+  // SW-122: las páginas públicas del registro autónomo (/solicitar-acceso y /registro) solo usan url y anonKey.
+  writeSupabaseConfigIntoIndexHtml(injected, SOLICITAR_ACCESO_HTML_PATH, './solicitar-acceso.js');
+  writeSupabaseConfigIntoIndexHtml(injected, REGISTRO_HTML_PATH, './registro.js');
   console.log(`\ndist/index.html generado con SMARTWASTE_SUPABASE_CONFIG apuntando a ${url}${process.env.SUPABASE_MUNICIPALITY_ID ? ` (municipality_id: ${process.env.SUPABASE_MUNICIPALITY_ID})` : ' (sin municipality_id — el portal ciudadano seguirá en modo demo)'}${hideDemo ? ' · datos demo ocultos (SUPABASE_HIDE_DEMO=true)' : ''}${googleLogin ? ' · acceso con Google del personal activo (SUPABASE_GOOGLE_LOGIN=true)' : ''}.\n`);
 }
