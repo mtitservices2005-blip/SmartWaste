@@ -1081,8 +1081,7 @@ function renderDriverList() {
       ? `<button type="button" data-fleet-driver-resend="${driver.id}">Restablecer contraseña</button>`
       : '';
     const accountPill = driver.profile_id ? pill('active') : '';
-    const shareButtons = `<button type="button" data-fleet-driver-share="whatsapp" data-driver-id="${driver.id}" title="Envía al chofer el enlace para descargar la app">Enviar app por WhatsApp</button><button type="button" data-fleet-driver-share="copy" data-driver-id="${driver.id}">Copiar enlace de la app</button>`;
-    return `<div class="row"><span>${driver.name}<br>${driver.phone || 'Sin teléfono'}</span>${pill(driver.status === 'Disponible' ? 'active' : 'assigned')}${accountPill}${accountButton}${resendButton}${shareButtons}</div>`;
+    return `<div class="row"><span>${driver.name}<br>${driver.phone || 'Sin teléfono'}</span>${pill(driver.status === 'Disponible' ? 'active' : 'assigned')}${accountPill}${accountButton}${resendButton}</div>`;
   }).join('');
 }
 // SW-031: fixes the original gap — there was no screen anywhere to register a new vehicle or

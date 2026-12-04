@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { driverAppLink, driverInviteMessage, whatsappInviteUrl } from '../shared/driver-app-invite.js';
+import { renderDriversTable } from '../frontend/components/fleet-screens.js';
 import { renderOnboardingWizard } from '../frontend/components/onboarding-wizard-screen.js';
 import { ONBOARDING_STEPS } from '../shared/onboarding-wizard.js';
 
@@ -38,9 +39,18 @@ test('el arranque guiado ofrece enviar la app al chofer recién registrado', () 
   assert.doesNotMatch(sin, /data-driver-share/, 'sin chofer no hay botones de envío');
 });
 
-test('Flota muestra "Enviar app" por chofer y los clics se conectan en la app', () => {
+test('la tabla real de Conductores muestra "Enviar app" por chofer, con su id para resolver al destinatario (Codex P2)', () => {
+  const html = renderDriversTable({ rows: [{ id: 'drv-1', name: 'Juan Pérez', phone: '809-555-0100', email: 'juan@x.do', unit: 'C-01', hasAccess: true, accessLabel: 'Con acceso' }] });
+  assert.match(html, /data-fleet-driver-share="whatsapp"[^>]*data-driver-id="drv-1"|data-driver-id="drv-1"[^>]*data-fleet-driver-share="whatsapp"/);
+  assert.match(html, /data-fleet-driver-share="copy"[^>]*data-driver-id="drv-1"|data-driver-id="drv-1"[^>]*data-fleet-driver-share="copy"/);
+  assert.match(html, /<th[^>]*>Enviar app<\/th>/);
+  const inyeccion = renderDriversTable({ rows: [{ id: '"><script>', name: 'x', phone: '', email: '', unit: '', hasAccess: false, accessLabel: 'Sin acceso' }] });
+  assert.doesNotMatch(inyeccion, /<script>/, 'el id se escapa');
+});
+
+test('los clics de enviar app se conectan en la app', () => {
   const app = read('frontend/app.js');
-  assert.match(app, /data-fleet-driver-share="whatsapp"/); assert.match(app, /data-fleet-driver-share="copy"/);
   assert.match(app, /shared\/driver-app-invite\.js/);
-  assert.match(app, /closest\('\[data-fleet-driver-share\], \[data-driver-share\]'\)|data-driver-share/);
+  assert.match(app, /closest\('\[data-fleet-driver-share\], \[data-driver-share\]'\)/);
+  assert.match(app, /drivers\.find\(\(d\) => d\.id === driverShareButton\.dataset\.driverId\)/);
 });
