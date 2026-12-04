@@ -27,7 +27,7 @@ import { fetchLicense, fetchAllLicenses, countVehicles, addTrucks, saveLicenseTe
 import { licenseErrorMessage, validateTruckRequest, quoteText } from '../shared/license.js';
 import { buildLicenseCardView, buildMasterLicenseView } from '../shared/license-view.js';
 import { renderLicenseCard, renderMasterLicense, renderLicenseBanner } from './components/license-screens.js';
-import { normalizeProfile, validateProfile, displayName, fetchMunicipalityProfile, saveMunicipalityProfile, createDemoProfileStore, MAX_SIGNERS } from '../shared/municipality-profile.js';
+import { normalizeProfile, validateProfile, isProfileConfigured, displayName, fetchMunicipalityProfile, saveMunicipalityProfile, createDemoProfileStore, MAX_SIGNERS } from '../shared/municipality-profile.js';
 import { resizeLogoFile, browserLogoDeps } from '../shared/logo-resize.js';
 import { renderProfileForm } from './components/municipality-profile-screen.js';
 import { buildChecklist } from '../shared/onboarding-checklist.js';
@@ -35,6 +35,8 @@ import { renderChecklist } from './components/onboarding-checklist-screen.js';
 import { createMunicipalityAccount, credentialsMessage } from '../shared/municipality-onboarding.js';
 import { renderNewMunicipality } from './components/municipality-onboarding-screen.js';
 import { fetchSignupRequests, reviewSignupRequest } from '../shared/municipality-signup.js';
+import { ONBOARDING_STEPS, currentOnboardingStep, validateOnboardingProfile, validateOnboardingCosts, friendlySaveError } from '../shared/onboarding-wizard.js';
+import { renderOnboardingWizard } from './components/onboarding-wizard-screen.js';
 import { renderSignupRequests } from './components/signup-screens.js';
 import { renderMetricsReport, renderImpactReport } from '../shared/report-html.js';
 import { printReport } from './report-print.js';
@@ -1245,57 +1247,77 @@ async function createDriverFromForm() {
   for (const id of ['#fleetDriverName', '#fleetDriverPhone', '#fleetDriverEmail']) { const el = $(id); if (el) el.value = ''; }
   const done = $('#fleetDriverStatus'); if (done) done.textContent = created.email ? `Conductor "${created.name}" guardado. Puede entrar a la app con Google usando ${created.email}.` : `Conductor "${created.name}" guardado (sin acceso a la app hasta que tenga correo).`;
 }
-function renderOnboardingOverlay() {
-  const step = !onboardingVehicle ? 1 : !onboardingDriver ? 2 : 3;
-  return `<div id="onboardingOverlay" class="onboarding-overlay" role="dialog" aria-modal="true" aria-label="Configuración inicial">
-    <div class="onboarding-card card">
-      <p class="eyebrow">Configuración inicial · Municipio real</p>
-      <h2>Arranquemos con tu primera ruta</h2>
-      <p class="demo">Sin datos demo — lo que registres acá es real y queda en Supabase. Dos pasos rápidos (vehículo, chofer); el tercero es dibujar tu primera ruta en el mapa normal, ya con todo pre-seleccionado.</p>
-      <ol class="onboarding-steps">
-        <li class="${step > 1 ? 'done' : 'active'}">1. Vehículo</li>
-        <li class="${step > 2 ? 'done' : step === 2 ? 'active' : ''}">2. Chofer</li>
-        <li class="${step === 3 ? 'active' : ''}">3. Primera ruta</li>
-      </ol>
-      ${step === 1 ? renderOnboardingVehicleStep() : renderOnboardingDriverStep()}
-    </div>
-  </div>`;
-}
-function renderOnboardingVehicleStep() {
-  return `<div class="controls"><input id="onboardVehicleUnit" aria-label="Unidad" placeholder="Unidad (p. ej. SW-LS-01)"><input id="onboardVehiclePlate" aria-label="Matrícula" placeholder="Matrícula"><input id="onboardVehicleMaxStops" type="number" min="1" value="20" aria-label="Paradas máx. por viaje" placeholder="Paradas máx. por viaje"></div>
-    <p id="onboardVehicleStatus" class="demo"></p>
-    <div class="controls"><button type="button" class="btn-primary" data-onboard="vehicle">Siguiente: chofer</button></div>`;
-}
-function renderOnboardingDriverStep() {
-  return `<p class="demo">Vehículo registrado: <b>${onboardingVehicle.unit}</b></p>
-    <div class="controls"><input id="onboardDriverName" aria-label="Nombre del chofer" placeholder="Nombre del chofer"><input id="onboardDriverPhone" aria-label="Teléfono" placeholder="Teléfono"><input id="onboardDriverEmail" type="email" aria-label="Correo (para cuenta de acceso, opcional)" placeholder="Correo (para cuenta de acceso, opcional)"></div>
-    <p id="onboardDriverStatus" class="demo"></p>
-    <div class="controls"><button type="button" class="btn-primary" data-onboard="driver">Siguiente: primera ruta</button></div>`;
-}
+// SW-134: arranque guiado en 5 pasos (ayuntamiento, costos, camión, chofer, primera ruta). Los datos del ayuntamiento y los
+// costos se guardan igual que en Configuración; "Completar después" deja esos dos pasos para la lista de Primeros pasos.
+let onboardingProfileDone = false;
+let onboardingCostsDone = false;
+let onboardingForm = {};
+function onboardingStep() { return currentOnboardingStep({ profileDone: onboardingProfileDone, costsDone: onboardingCostsDone, vehicle: onboardingVehicle, driver: onboardingDriver }); }
+function renderOnboardingOverlay(extra = {}) { return renderOnboardingWizard({ steps: ONBOARDING_STEPS, step: onboardingStep(), values: onboardingForm, vehicleUnit: onboardingVehicle?.unit ?? '', ...extra }); }
+function repaintOnboarding(extra) { const overlay = $('#onboardingOverlay'); if (overlay) overlay.outerHTML = renderOnboardingOverlay(extra); }
 function showOnboardingOverlay() {
   if ($('#onboardingOverlay')) return;
+  // Retomar lo ya guardado: si el ayuntamiento o los costos ya existen, no se vuelven a pedir ni se muestran en blanco.
+  onboardingProfileDone = isProfileConfigured(municipalityProfile);
+  onboardingCostsDone = impactCostParametersConfigured;
+  onboardingForm = {};
   document.body.insertAdjacentHTML('beforeend', renderOnboardingOverlay());
 }
-async function onboardVehicleStep() {
-  const unitInput = $('#onboardVehicleUnit'); const plateInput = $('#onboardVehiclePlate'); const maxStopsInput = $('#onboardVehicleMaxStops'); const status = $('#onboardVehicleStatus');
-  const unit = unitInput?.value.trim();
-  if (!unit) { if (status) status.textContent = 'Ingresa una unidad para el vehículo.'; return; }
-  if (status) status.textContent = 'Registrando vehículo…';
-  onboardingVehicle = await createVehicle({ unit, plate: plateInput?.value.trim() ?? '', maxStops: Number(maxStopsInput?.value) || DEFAULT_MAX_STOPS }, status);
-  const overlay = $('#onboardingOverlay');
-  if (overlay) overlay.outerHTML = renderOnboardingOverlay();
-}
-async function onboardDriverStep() {
-  const nameInput = $('#onboardDriverName'); const phoneInput = $('#onboardDriverPhone'); const emailInput = $('#onboardDriverEmail'); const status = $('#onboardDriverStatus');
-  const name = nameInput?.value.trim();
-  if (!name) { if (status) status.textContent = 'Ingresa un nombre para el chofer.'; return; }
-  if (status) status.textContent = 'Registrando chofer…';
-  // SW-044: el paso de chofer del wizard no tenía campo de email — sin él, "Crear cuenta de
-  // acceso" (renderDriverList(), requiere driver.email) nunca aparecía para un chofer dado de alta
-  // acá, a diferencia del formulario normal de Flota (createDriverFromForm()) que sí lo pide.
-  onboardingDriver = await createDriver({ name, phone: phoneInput?.value.trim() ?? '', email: emailInput?.value.trim() || undefined }, status);
-  if (!onboardingDriver) { const overlay = $('#onboardingOverlay'); if (overlay) overlay.outerHTML = renderOnboardingOverlay(); return; } // requireRealAdapter() ya puso el error en `status`
-  finishOnboardingHandoff();
+const onboardValue = (id) => document.getElementById(id)?.value ?? '';
+// Si el servicio devolvió un texto técnico se cambia por uno claro; los avisos que ya son claros (p. ej. límite de camiones) se dejan.
+const onboardMessage = (raw) => (/^No se pudo crear|^No se pudo guardar/.test(raw) || !raw ? friendlySaveError(raw) : raw);
+async function onboardAdvance(action) {
+  if (action === 'skip') {
+    if (onboardingStep() === 'ayuntamiento') onboardingProfileDone = true; else onboardingCostsDone = true;
+    onboardingForm = {}; repaintOnboarding(); return;
+  }
+  const failWith = (error) => repaintOnboarding({ error });
+  if (action === 'ayuntamiento') {
+    onboardingForm = { officialName: onboardValue('onboardProfileName'), email: onboardValue('onboardProfileEmail'), phone: onboardValue('onboardProfilePhone'), address: onboardValue('onboardProfileAddress') };
+    const check = validateOnboardingProfile(onboardingForm);
+    if (!check.valid) return failWith(check.errors.join(' '));
+    // Este formulario corto no edita logo ni firmantes: se conservan los que ya existan.
+    check.profile = { ...check.profile, logo: municipalityProfile.logo, signers: municipalityProfile.signers };
+    const municipalityId = currentMunicipalityId();
+    const client = getAuthClient();
+    const result = client ? await saveMunicipalityProfile(client, municipalityId, check.profile) : profileStore.save(municipalityId, check.profile);
+    if (!result.ok) return failWith(friendlySaveError(result.error?.message));
+    municipalityProfile = result.profile; profileDraft = normalizeProfile(result.profile);
+    onboardingProfileDone = true; onboardingForm = {};
+    refreshConfigProfile(); refreshResumen(); repaintOnboarding(); return;
+  }
+  if (action === 'costos') {
+    onboardingForm = { fuelPricePerGallon: onboardValue('onboardFuelPrice'), operatingDays: onboardValue('onboardOperatingDays'), hourlyCost: onboardValue('onboardHourlyCost') };
+    const check = validateOnboardingCosts(onboardingForm);
+    if (!check.valid) return failWith(check.errors.join(' '));
+    const municipalityId = currentMunicipalityId();
+    const values = { ...impactCostParameters, ...check.values };
+    const client = getAuthClient();
+    const result = client ? await saveCostParameters(client, municipalityId, values) : costParametersStore.save(municipalityId, values);
+    if (!result.ok) return failWith(friendlySaveError(result.error?.message));
+    impactCostParameters = result.values; impactCostParametersConfigured = true;
+    refreshImpactCenter(impactCostParameters); refreshConfigCostParameters();
+    onboardingCostsDone = true; onboardingForm = {}; repaintOnboarding(); return;
+  }
+  if (action === 'camion') {
+    onboardingForm = { unit: onboardValue('onboardVehicleUnit'), plate: onboardValue('onboardVehiclePlate'), efficiency: onboardValue('onboardVehicleEfficiency'), fuelType: onboardValue('onboardVehicleFuelType'), maxStops: onboardValue('onboardVehicleMaxStops') };
+    const check = validateVehicleForm(onboardingForm);
+    if (!check.ok) return failWith(check.message);
+    const status = { textContent: '' };
+    const created = await createVehicle(check.values, status);
+    if (!created) return failWith(onboardMessage(status.textContent));
+    onboardingVehicle = created; onboardingForm = {}; repaintOnboarding(); return;
+  }
+  if (action === 'chofer') {
+    onboardingForm = { driverName: onboardValue('onboardDriverName'), driverPhone: onboardValue('onboardDriverPhone'), driverEmail: onboardValue('onboardDriverEmail') };
+    const check = validateDriverForm({ name: onboardingForm.driverName, phone: onboardingForm.driverPhone, email: onboardingForm.driverEmail });
+    if (!check.ok) return failWith(check.message);
+    const status = { textContent: '' };
+    // SW-044: el correo permite crear después la cuenta de acceso del chofer (renderDriverList() lo requiere).
+    onboardingDriver = await createDriver(check.values, status);
+    if (!onboardingDriver) return failWith(onboardMessage(status.textContent));
+    onboardingForm = {}; finishOnboardingHandoff();
+  }
 }
 // Cierra el wizard y entrega el control al flujo de "Crear ruta" que ya existe (mismo mapa/OSRM/
 // generación de paradas que usa cualquier ruta creada a mano) — nada nuevo que mantener para el
@@ -3459,8 +3481,7 @@ document.addEventListener('click', (event) => {
   const driverResendButton = event.target.closest('[data-fleet-driver-resend]');
   if (driverResendButton) resendDriverInvite(driverResendButton.dataset.fleetDriverResend);
   const onboardAction = event.target.closest('[data-onboard]')?.dataset.onboard;
-  if (onboardAction === 'vehicle') onboardVehicleStep();
-  if (onboardAction === 'driver') onboardDriverStep();
+  if (onboardAction) onboardAdvance(onboardAction);
   const truckButton = event.target.closest('[data-truck]'); if (truckButton) { selectTruck(truckButton.dataset.truck); goToMapTab(); }
   const routeButton = event.target.closest('[data-route]'); if (routeButton?.dataset.route && !routeButton.closest('.sw-routes__row')) { selectRoute(routeButton.dataset.route); goToMapTab(); }
   const incidentButton = event.target.closest('[data-incident]'); if (incidentButton) { selectIncident(incidentButton.dataset.incident); goToMapTab(); }
