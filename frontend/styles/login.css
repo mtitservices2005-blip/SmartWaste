@@ -36,6 +36,34 @@
 .sw-login__cta { min-height: 52px; border: 0; border-radius: var(--radius-2); background: var(--color-primary); color: var(--color-primary-contrast); font: inherit; font-weight: 700; cursor: pointer; margin-top: var(--space-2); }
 .sw-login__note, .sw-login__foot { margin: 0; color: var(--color-muted); font-size: var(--font-size-1); }
 .sw-login__foot a { color: var(--color-primary); }
+/* SW-136: carrusel de funciones en el lado izquierdo; solo tokens, sigue los temas oscuro y claro. */
+.sw-login__slides { position: absolute; inset: 0; }
+.sw-login__slide { position: absolute; inset: 0; margin: 0; opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility .6s; }
+.sw-login__slide[data-active] { opacity: 1; visibility: visible; }
+.sw-login__slide .sw-login__tagline { bottom: calc(var(--space-5) + 28px); }
+.sw-login__lead { position: absolute; top: calc(var(--space-5) + 46px); left: var(--space-5); margin: 0; color: var(--color-muted); font-size: var(--font-size-2); }
+.sw-login__dots { position: absolute; left: var(--space-5); bottom: var(--space-5); display: flex; gap: var(--space-2); }
+.sw-login__dot { width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.sw-login__dot::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--color-border-input); transition: width .2s ease, background .2s ease; }
+.sw-login__dot[aria-current]::before { width: 26px; border-radius: 6px; background: var(--color-primary); }
+.sw-login__dot:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: var(--radius-2); }
+.sw-login__streets--mini path { stroke-width: 7; opacity: 1; }
+.sw-login__route--mini { stroke-width: 4; }
+.sw-login__stops circle { fill: var(--color-surface); stroke: var(--color-primary); stroke-width: 4; }
+.sw-login__stoptxt text { fill: var(--color-text); font: 700 14px ui-monospace, Consolas, monospace; }
+.sw-login__phone rect { fill: var(--color-surface); stroke: var(--color-border-input); stroke-width: 3; }
+.sw-login__phone .sw-login__phone-map { fill: var(--color-background-alt); stroke: var(--color-border); stroke-width: 1; }
+.sw-login__phone-card rect:first-child, .sw-login__phone-card-rect, .sw-login__list rect { fill: var(--color-surface); stroke: var(--color-border); stroke-width: 2; }
+.sw-login__bar { fill: var(--color-primary); }
+.sw-login__bar--b { fill: var(--status-disponible); }
+.sw-login__line { fill: var(--color-border); }
+.sw-login__warn { fill: var(--status-detenido); }
+.sw-login__warntxt { fill: var(--color-surface); font: 800 26px ui-monospace, Consolas, monospace; }
+.sw-login__dot-b { fill: var(--status-disponible); }
+.sw-login__axis path { fill: none; stroke: var(--color-border); stroke-width: 2; }
+.sw-login__cells rect { fill: var(--color-background-alt); stroke: var(--color-border); stroke-width: 1; }
+.sw-login__cells .sw-login__cell-on { fill: var(--color-primary); stroke: none; }
+@media (prefers-reduced-motion: reduce) { .sw-login__slide, .sw-login__dot::before { transition: none; } }
 @media (max-width: 860px) {
   .sw-login { grid-template-columns: 1fr; }
   .sw-login__side { display: none; }
