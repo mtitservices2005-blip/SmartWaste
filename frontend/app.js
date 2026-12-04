@@ -37,6 +37,7 @@ import { renderNewMunicipality } from './components/municipality-onboarding-scre
 import { fetchSignupRequests, reviewSignupRequest } from '../shared/municipality-signup.js';
 import { ONBOARDING_STEPS, currentOnboardingStep, validateOnboardingProfile, validateOnboardingCosts, friendlySaveError } from '../shared/onboarding-wizard.js';
 import { renderOnboardingWizard } from './components/onboarding-wizard-screen.js';
+import { driverAppLink, driverInviteMessage, whatsappInviteUrl } from '../shared/driver-app-invite.js';
 import { renderSignupRequests } from './components/signup-screens.js';
 import { renderMetricsReport, renderImpactReport } from '../shared/report-html.js';
 import { printReport } from './report-print.js';
@@ -1253,7 +1254,7 @@ let onboardingProfileDone = false;
 let onboardingCostsDone = false;
 let onboardingForm = {};
 function onboardingStep() { return currentOnboardingStep({ profileDone: onboardingProfileDone, costsDone: onboardingCostsDone, vehicle: onboardingVehicle, driver: onboardingDriver }); }
-function renderOnboardingOverlay(extra = {}) { return renderOnboardingWizard({ steps: ONBOARDING_STEPS, step: onboardingStep(), values: onboardingForm, vehicleUnit: onboardingVehicle?.unit ?? '', ...extra }); }
+function renderOnboardingOverlay(extra = {}) { return renderOnboardingWizard({ steps: ONBOARDING_STEPS, step: onboardingStep(), values: onboardingForm, vehicleUnit: onboardingVehicle?.unit ?? '', driverName: onboardingDriver?.name ?? '', ...extra }); }
 function repaintOnboarding(extra) { const overlay = $('#onboardingOverlay'); if (overlay) overlay.outerHTML = renderOnboardingOverlay(extra); }
 function showOnboardingOverlay() {
   if ($('#onboardingOverlay')) return;
@@ -1316,8 +1317,18 @@ async function onboardAdvance(action) {
     // SW-044: el correo permite crear después la cuenta de acceso del chofer (renderDriverList() lo requiere).
     onboardingDriver = await createDriver(check.values, status);
     if (!onboardingDriver) return failWith(onboardMessage(status.textContent));
-    onboardingForm = {}; finishOnboardingHandoff();
+    onboardingForm = {}; repaintOnboarding(); return;
   }
+  // Último paso: aquí el despachador puede mandarle la app al chofer antes de pasar al mapa.
+  if (action === 'ruta') finishOnboardingHandoff();
+}
+// SW-137: mandar al chofer el enlace de descarga de la app (WhatsApp o copiar el mensaje).
+async function shareDriverApp(driver, how) {
+  if (!driver) return;
+  const message = driverInviteMessage({ name: driver.name, email: driver.email, link: driverAppLink(globalThis.location?.origin ?? '') });
+  if (how === 'whatsapp') { window.open(whatsappInviteUrl(driver.phone, message), '_blank', 'noopener'); return; }
+  try { await navigator.clipboard.writeText(message); showToast('Mensaje copiado. Pégalo en WhatsApp o donde quieras.'); }
+  catch { showToast('No se pudo copiar. Usa "Enviar por WhatsApp".', { type: 'error' }); }
 }
 // Cierra el wizard y entrega el control al flujo de "Crear ruta" que ya existe (mismo mapa/OSRM/
 // generación de paradas que usa cualquier ruta creada a mano) — nada nuevo que mantener para el
@@ -3476,6 +3487,8 @@ document.addEventListener('click', (event) => {
   if (vehicleRow) { fleetSelectedVehicleId = vehicleRow.dataset.vehicle; refreshFleetView(); const side = $('#fleetManagement'); if (side) side.outerHTML = renderFleetManagement(); }
   handleMetricsClick(event);
   if (fleetAction === 'create-driver') createDriverFromForm();
+  const driverShareButton = event.target.closest('[data-fleet-driver-share], [data-driver-share]');
+  if (driverShareButton) shareDriverApp(driverShareButton.dataset.driverShare ? onboardingDriver : drivers.find((d) => d.id === driverShareButton.dataset.driverId), driverShareButton.dataset.driverShare ?? driverShareButton.dataset.fleetDriverShare);
   const driverAccountButton = event.target.closest('[data-fleet-driver-account]');
   if (driverAccountButton) createDriverAccount(driverAccountButton.dataset.fleetDriverAccount);
   const driverResendButton = event.target.closest('[data-fleet-driver-resend]');

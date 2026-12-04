@@ -46,11 +46,15 @@ const BODY = {
       + field('onboardDriverEmail', 'Correo <span>(opcional)</span>', text('onboardDriverEmail', v.driverEmail, { type: 'email', max: 120 }), 'Con el correo podrás darle acceso a la app del conductor.'),
     button: 'Siguiente: primera ruta', skip: false
   }),
-  ruta: () => ({ title: 'Ahora dibuja tu primera ruta', lead: 'Te llevamos al mapa con todo listo.', html: '', button: 'Ir al mapa', skip: false })
+  ruta: (v) => ({
+    title: 'Ahora dibuja tu primera ruta', lead: 'Te llevamos al mapa con todo listo.',
+    html: v.driverName ? `<div class="onboard-share"><p><b>Envíale la app a ${e(v.driverName)}</b></p><p class="onboard-hint">Así podrá descargarla en su celular y entrar con su correo.</p><div class="controls"><button type="button" data-driver-share="whatsapp">Enviar por WhatsApp</button><button type="button" data-driver-share="copy">Copiar enlace</button></div></div>` : '',
+    button: 'Ir al mapa', skip: false
+  })
 };
 
-export function renderOnboardingWizard({ steps = [], step = 'ayuntamiento', values = {}, error = '', busy = false, vehicleUnit = '' } = {}) {
-  const body = (BODY[step] ?? BODY.ayuntamiento)({ ...values, vehicleUnit: vehicleUnit || values.vehicleUnit || '' });
+export function renderOnboardingWizard({ steps = [], step = 'ayuntamiento', values = {}, error = '', busy = false, vehicleUnit = '', driverName = '' } = {}) {
+  const body = (BODY[step] ?? BODY.ayuntamiento)({ ...values, vehicleUnit: vehicleUnit || values.vehicleUnit || '', driverName: driverName || values.driverName || '' });
   return `<div id="onboardingOverlay" class="onboarding-overlay" role="dialog" aria-modal="true" aria-label="Configuración inicial">
     <div class="onboarding-card card">
       <p class="eyebrow">Configuración inicial</p>

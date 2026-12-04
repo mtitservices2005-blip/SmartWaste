@@ -26,8 +26,8 @@ export function renderVehiclesTable({ rows = [], selectedId = null } = {}) {
 
 export function renderDriversTable({ rows = [] } = {}) {
   if (!rows.length) return emptyState({ title: 'Todavía no hay conductores', message: 'Añade el primero con el panel de la derecha.' });
-  const body = rows.map((r) => `<tr><td class="sw-routes__name">${escapeHtml(r.name)}</td><td class="sw-routes__num">${escapeHtml(r.phone)}</td><td>${escapeHtml(r.email)}</td><td>${escapeHtml(r.unit)}</td><td><span class="sw-fleet-access sw-fleet-access--${r.hasAccess ? 'on' : 'off'}">${escapeHtml(r.accessLabel)}</span></td></tr>`).join('');
-  return table('Conductores', ['Nombre', 'Teléfono', 'Correo', 'Camión', 'App'], body);
+  const body = rows.map((r) => `<tr><td class="sw-routes__name">${escapeHtml(r.name)}</td><td class="sw-routes__num">${escapeHtml(r.phone)}</td><td>${escapeHtml(r.email)}</td><td>${escapeHtml(r.unit)}</td><td><span class="sw-fleet-access sw-fleet-access--${r.hasAccess ? 'on' : 'off'}">${escapeHtml(r.accessLabel)}</span></td><td><div class="controls"><button type="button" data-fleet-driver-share="whatsapp" data-driver-id="${escapeHtml(r.id)}" title="Envía al chofer el enlace para descargar la app">WhatsApp</button><button type="button" data-fleet-driver-share="copy" data-driver-id="${escapeHtml(r.id)}">Copiar enlace</button></div></td></tr>`).join('');
+  return table('Conductores', ['Nombre', 'Teléfono', 'Correo', 'Camión', 'App', 'Enviar app'], body);
 }
 
 export function renderVehicleForm({ maxStops = 20, vehicle = null } = {}) {
