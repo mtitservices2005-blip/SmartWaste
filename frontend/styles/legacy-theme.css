@@ -50,3 +50,12 @@ button.btn-ghost:hover { background: var(--color-background-alt); border-color: 
 .truck-icon.stopped { color: var(--status-detenido); }
 .truck-icon.offline { color: var(--status-fuera-servicio); }
 .leaflet-incident span { background: var(--color-warning-bg); border-color: var(--color-warning); }
+
+/* SW-134: arranque guiado — campos con etiqueta visible y ayuda corta; los pasos se acomodan en varias líneas en el celular. */
+.onboarding-steps { flex-wrap: wrap; }
+.onboard-fields { display: grid; gap: var(--space-3); }
+.onboard-field { display: grid; gap: .25rem; }
+.onboard-field label { font-weight: 700; }
+.onboard-field label span { font-weight: 400; color: var(--color-muted); }
+.onboard-field input, .onboard-field select { width: 100%; box-sizing: border-box; }
+.onboard-hint { margin: 0; font-size: .85rem; color: var(--color-muted); }
