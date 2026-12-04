@@ -164,3 +164,8 @@ test('cableado: páginas públicas, rewrites, inyección de config y Master Admi
     assert.ok(!/service_role|SERVICE_ROLE/.test(read(f)), `${f} no menciona service_role`);
   }
 });
+
+test('la sección de solicitudes aparece también cuando los datos demo no están ocultos', () => {
+  const app = read('frontend/app.js');
+  assert.equal((app.match(/<div id="masterSignupRequests">/g) ?? []).length, 2, 'una vez por cada rama de renderMaster');
+});

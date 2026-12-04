@@ -73,8 +73,9 @@ export function createRedeemInviteHandler({ createClient, env, now = () => new D
     const nameInput = body.municipality_name === undefined ? request.municipality_name : String(body.municipality_name).replace(/\s+/g, ' ').trim();
     if (nameInput.length < 3 || nameInput.length > 120) return json({ error: 'El nombre del ayuntamiento debe tener entre 3 y 120 letras.' }, 400);
 
-    // Reclama el enlace de forma atómica: dos intentos a la vez no pueden usarlo los dos.
-    const claim = await db.from('municipality_invitations').update({ used_at: now().toISOString() }).eq('id', invitation.id).is('used_at', null).select('id').maybeSingle();
+    // Reclama el enlace de forma atómica: dos intentos a la vez no pueden usarlo los dos, y uno que venció (rechazo o enlace nuevo
+    // de Master Admin) tampoco. La solicitud se vuelve a comprobar al cerrar, porque un rechazo puede llegar durante la creación.
+    const claim = await db.from('municipality_invitations').update({ used_at: now().toISOString() }).eq('id', invitation.id).is('used_at', null).gt('expires_at', now().toISOString()).select('id').maybeSingle();
     if (claim.error) return json({ error: 'No se pudo validar el enlace.' }, 500);
     if (!claim.data) return json({ error: GONE_MESSAGE }, 410);
 
@@ -124,8 +125,9 @@ export function createRedeemInviteHandler({ createClient, env, now = () => new D
     if (eventInsert.error) return fail(500, GENERIC);
     completed.push(() => db.from('license_events').delete().eq('municipality_id', municipality.id));
 
-    const done = await db.from('municipality_signup_requests').update({ status: 'completed', municipality_id: municipality.id }).eq('id', request.id);
+    const done = await db.from('municipality_signup_requests').update({ status: 'completed', municipality_id: municipality.id }).eq('id', request.id).eq('status', 'approved').select('id').maybeSingle();
     if (done.error) return fail(500, GENERIC);
+    if (!done.data) return fail(410, GONE_MESSAGE);
 
     return json({ ok: true, municipality: { id: municipality.id, name: municipality.name ?? nameInput }, email, valid_until: validUntil, trucks: TRIAL_TRUCKS }, 200);
   };

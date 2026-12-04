@@ -136,3 +136,36 @@ test('si el correo ya tiene cuenta responde 409, deshace y deja el enlace libre'
   assert.equal(fake.db.municipalities.length, 0);
   assert.equal(fake.db.municipality_invitations[0].used_at, null);
 });
+
+// Carreras con Master Admin (hallazgo de revisión en PR #148): rechazar o regenerar mientras alguien canjea.
+function withHook(fake, table, nth, mutate) {
+  let calls = 0;
+  const createClient = (...args) => {
+    const client = fake.createClient(...args);
+    const from = client.from.bind(client);
+    client.from = (t) => { if (t === table && ++calls === nth) mutate(); return from(t); };
+    return client;
+  };
+  return createClient;
+}
+
+test('si el enlace vence justo antes de reclamarlo, no se crea nada', async () => {
+  const { fake } = await setup();
+  const createClient = withHook(fake, 'municipality_invitations', 2, () => { fake.db.municipality_invitations[0].expires_at = new Date(NOW.getTime() - 1000).toISOString(); });
+  const handler = createRedeemInviteHandler({ createClient, env: makeEnv(), now: () => NOW });
+  assert.equal((await handler(req(redeem()))).status, 410);
+  assert.equal(fake.db.municipalities.length, 0);
+  assert.equal(fake.db.municipality_signup_requests[0].status, 'approved');
+});
+
+test('si Master Admin rechaza mientras se crea la cuenta, se deshace todo y la solicitud sigue rechazada', async () => {
+  const { fake } = await setup();
+  const createClient = withHook(fake, 'municipalities', 1, () => { fake.db.municipality_signup_requests[0].status = 'rejected'; });
+  const handler = createRedeemInviteHandler({ createClient, env: makeEnv(), now: () => NOW });
+  assert.equal((await handler(req(redeem()))).status, 410);
+  assert.equal(fake.db.municipalities.length, 0);
+  assert.equal(fake.db.memberships.length, 0);
+  assert.equal(fake.db.municipality_licenses.length, 0);
+  assert.ok(fake.events.some((e) => typeof e === 'string' && e.startsWith('deleteUser:')));
+  assert.equal(fake.db.municipality_signup_requests[0].status, 'rejected');
+});
