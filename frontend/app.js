@@ -27,7 +27,7 @@ import { fetchLicense, fetchAllLicenses, countVehicles, addTrucks, saveLicenseTe
 import { licenseErrorMessage, validateTruckRequest, quoteText } from '../shared/license.js';
 import { buildLicenseCardView, buildMasterLicenseView } from '../shared/license-view.js';
 import { renderLicenseCard, renderMasterLicense, renderLicenseBanner } from './components/license-screens.js';
-import { normalizeProfile, validateProfile, displayName, fetchMunicipalityProfile, saveMunicipalityProfile, createDemoProfileStore, MAX_SIGNERS } from '../shared/municipality-profile.js';
+import { normalizeProfile, validateProfile, isProfileConfigured, displayName, fetchMunicipalityProfile, saveMunicipalityProfile, createDemoProfileStore, MAX_SIGNERS } from '../shared/municipality-profile.js';
 import { resizeLogoFile, browserLogoDeps } from '../shared/logo-resize.js';
 import { renderProfileForm } from './components/municipality-profile-screen.js';
 import { buildChecklist } from '../shared/onboarding-checklist.js';
@@ -1257,6 +1257,10 @@ function renderOnboardingOverlay(extra = {}) { return renderOnboardingWizard({ s
 function repaintOnboarding(extra) { const overlay = $('#onboardingOverlay'); if (overlay) overlay.outerHTML = renderOnboardingOverlay(extra); }
 function showOnboardingOverlay() {
   if ($('#onboardingOverlay')) return;
+  // Retomar lo ya guardado: si el ayuntamiento o los costos ya existen, no se vuelven a pedir ni se muestran en blanco.
+  onboardingProfileDone = isProfileConfigured(municipalityProfile);
+  onboardingCostsDone = impactCostParametersConfigured;
+  onboardingForm = {};
   document.body.insertAdjacentHTML('beforeend', renderOnboardingOverlay());
 }
 const onboardValue = (id) => document.getElementById(id)?.value ?? '';
@@ -1272,6 +1276,8 @@ async function onboardAdvance(action) {
     onboardingForm = { officialName: onboardValue('onboardProfileName'), email: onboardValue('onboardProfileEmail'), phone: onboardValue('onboardProfilePhone'), address: onboardValue('onboardProfileAddress') };
     const check = validateOnboardingProfile(onboardingForm);
     if (!check.valid) return failWith(check.errors.join(' '));
+    // Este formulario corto no edita logo ni firmantes: se conservan los que ya existan.
+    check.profile = { ...check.profile, logo: municipalityProfile.logo, signers: municipalityProfile.signers };
     const municipalityId = currentMunicipalityId();
     const client = getAuthClient();
     const result = client ? await saveMunicipalityProfile(client, municipalityId, check.profile) : profileStore.save(municipalityId, check.profile);

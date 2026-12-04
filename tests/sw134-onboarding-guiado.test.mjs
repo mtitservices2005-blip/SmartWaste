@@ -89,3 +89,17 @@ test('los pasos del arranque se conectan en la app y usan el mismo guardado que 
   assert.ok(!/queda en Supabase/.test(app), 'el texto técnico viejo ya no está');
   assert.ok(!/id="onboardVehicleMaxStops"[^>]*placeholder/.test(app), 'el campo de paradas ya no es solo un placeholder');
 });
+
+test('al recargar el asistente retoma lo ya guardado y conserva logo y firmantes (Codex P2)', () => {
+  const app = read('frontend/app.js');
+  const show = app.slice(app.indexOf('function showOnboardingOverlay'), app.indexOf('const onboardValue'));
+  assert.match(show, /onboardingProfileDone = isProfileConfigured\(municipalityProfile\)/);
+  assert.match(show, /onboardingCostsDone = impactCostParametersConfigured/);
+  assert.match(app, /logo: municipalityProfile\.logo, signers: municipalityProfile\.signers/);
+});
+
+test('la tarjeta del asistente hace scroll en pantallas cortas (Codex P2)', () => {
+  const css = read('frontend/styles/legacy-theme.css');
+  assert.match(css, /\.onboarding-overlay\s*\{[^}]*overflow-y:\s*auto/);
+  assert.match(css, /\.onboarding-card\s*\{[^}]*margin:\s*auto/);
+});

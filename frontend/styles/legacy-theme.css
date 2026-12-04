@@ -53,6 +53,9 @@ button.btn-ghost:hover { background: var(--color-background-alt); border-color: 
 
 /* SW-134: arranque guiado — campos con etiqueta visible y ayuda corta; los pasos se acomodan en varias líneas en el celular. */
 .onboarding-steps { flex-wrap: wrap; }
+/* Pantallas cortas: el cuadro crece más que la pantalla, así que el fondo hace scroll y la tarjeta se centra solo si cabe. */
+.onboarding-overlay { overflow-y: auto; align-items: start; }
+.onboarding-card { margin: auto; }
 .onboard-fields { display: grid; gap: var(--space-3); }
 .onboard-field { display: grid; gap: .25rem; }
 .onboard-field label { font-weight: 700; }
