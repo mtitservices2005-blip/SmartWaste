@@ -1,0 +1,18 @@
+/* SW-122: páginas públicas del registro autónomo (/solicitar-acceso y /registro). Móvil primero; solo tokens. */
+.signup-page { margin: 0; min-height: 100vh; background: var(--color-background); color: var(--color-text); font-family: var(--font-family); line-height: var(--line-height); display: flex; align-items: flex-start; justify-content: center; padding: var(--space-4); box-sizing: border-box; }
+.signup-card { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-2); background: var(--color-surface); box-sizing: border-box; }
+.signup-card h1 { margin: 0; font-size: var(--font-size-4, 1.4rem); }
+.signup-card label { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--font-size-2); }
+.signup-card input { padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-1); background: var(--color-background); color: var(--color-text); font: inherit; }
+.signup-card input:focus-visible, .signup-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.signup-lead { margin: 0; color: var(--color-muted); }
+.signup-fine { margin: 0; font-size: var(--font-size-1); color: var(--color-muted); }
+.signup-msg { margin: 0; padding: var(--space-2); border-radius: var(--radius-1); }
+.signup-msg--bad { background: var(--color-warning-bg); color: var(--color-warning); border: 1px solid var(--color-warning); }
+.signup-btn { display: inline-block; text-align: center; padding: var(--space-3); border: 0; border-radius: var(--radius-1); background: var(--color-primary); color: var(--color-primary-contrast); font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+.signup-btn[disabled] { opacity: .6; cursor: progress; }
+/* Campo trampa: fuera de pantalla (no display:none, para que los bots lo vean y lo llenen). */
+.signup-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+/* Master Admin: enlace de invitación recién generado. */
+.signup-link { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
+.signup-link input { width: 100%; box-sizing: border-box; font-family: monospace; }

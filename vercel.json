@@ -17,6 +17,14 @@
     {
       "source": "/descargar",
       "destination": "/descargar.html"
+    },
+    {
+      "source": "/solicitar-acceso",
+      "destination": "/solicitar-acceso.html"
+    },
+    {
+      "source": "/registro",
+      "destination": "/registro.html"
     }
   ],
   "headers": [
