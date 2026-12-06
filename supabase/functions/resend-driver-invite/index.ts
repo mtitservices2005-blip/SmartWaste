@@ -65,6 +65,12 @@ Deno.serve(async (req: Request) => {
   if (membershipLookup.error) return json({ error: membershipLookup.error.message }, 500);
   if (!membershipLookup.data) return json({ error: 'Caller is not authorized to manage accounts for this municipality' }, 403);
 
+  // SW-139: nunca reiniciar la contraseña de una cuenta que no sea un chofer de ESTE ayuntamiento, aunque
+  // drivers.profile_id apunte a otro usuario (defensa en profundidad; la base también bloquea ese enlace).
+  const targetLookup = await serviceClient.from('memberships').select('id').eq('profile_id', driver.profile_id).eq('municipality_id', driver.municipality_id).eq('status', 'active').eq('role', 'driver').maybeSingle();
+  if (targetLookup.error) return json({ error: targetLookup.error.message }, 500);
+  if (!targetLookup.data) return json({ error: 'The linked account is not an active driver of this municipality' }, 409);
+
   const temporaryPassword = generateTemporaryPassword();
   const updateResult = await serviceClient.auth.admin.updateUserById(driver.profile_id, { password: temporaryPassword });
   if (updateResult.error) return json({ error: updateResult.error.message }, 500);
