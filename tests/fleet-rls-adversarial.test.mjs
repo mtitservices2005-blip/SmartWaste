@@ -46,7 +46,10 @@ try {
 
   // Anónimo: nada.
   for (const table of ['vehicle_live_state', 'fleet_alerts', 'fuel_logs']) {
-    const rows = await asUser(db, null, () => q(`select * from ${table}`).catch(() => []));
+    // SW-141: anon ya no tiene SELECT en estas tablas, así que el error esperado es permission denied (no 0 filas).
+    // El savepoint evita que ese error deje abortada la transacción del resto de la prueba.
+    await db.query('savepoint anon_read');
+    const rows = await asUser(db, null, () => q(`select * from ${table}`).catch(async () => { await db.query('rollback to savepoint anon_read'); return []; }));
     assert.equal(rows.length, 0, `${table}: anónimo no lee`);
   }
 
