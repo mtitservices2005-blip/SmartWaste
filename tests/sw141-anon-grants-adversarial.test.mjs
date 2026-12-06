@@ -1,5 +1,5 @@
 // SW-141 (auditoría M1): contra Postgres real (local Supabase). `anon` no debe tener ningún privilegio de tabla
-// en public salvo INSERT en citizen_reports, ni siquiera en una tabla nueva. Requiere `npx supabase start`.
+// en public salvo INSERT en citizen_reports y SELECT en sectors (SW-060), ni siquiera en una tabla nueva. Requiere `npx supabase start`.
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import { loadLocalSupabaseEnv } from './integration/local-supabase-env.mjs';
@@ -15,10 +15,10 @@ try {
   const leaked = [];
   for (const t of tables) for (const p of privs) {
     const has = (await db.query('select has_table_privilege($1, $2, $3) as ok', ['anon', `public.${t}`, p])).rows[0].ok;
-    const allowed = t === 'citizen_reports' && p === 'INSERT';
+    const allowed = (t === 'citizen_reports' && p === 'INSERT') || (t === 'sectors' && p === 'SELECT');
     if (has !== allowed) leaked.push(`${p} ${t} (anon=${has}, esperado=${allowed})`);
   }
-  assert.deepEqual(leaked, [], `anon solo debe tener INSERT en citizen_reports:\n${leaked.join('\n')}`);
+  assert.deepEqual(leaked, [], `anon solo debe tener INSERT en citizen_reports y SELECT en sectors:\n${leaked.join('\n')}`);
 
   // Una tabla nueva tampoco hereda privilegios para anon.
   await db.query('create table public.sw141_probe (id int)');

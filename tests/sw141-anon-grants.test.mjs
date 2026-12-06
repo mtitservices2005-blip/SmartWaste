@@ -1,7 +1,7 @@
 // SW-141 (auditoría de seguridad M1): la migración sw020 dio SELECT/INSERT/UPDATE/DELETE a `anon` en TODAS
 // las tablas de public (y como privilegio por defecto de las futuras). Hoy solo las políticas RLS lo frenan:
 // una sola política RLS mal escrita expondría la tabla a cualquier visitante anónimo. Mínimo privilegio:
-// `anon` solo conserva INSERT en citizen_reports (el formulario ciudadano). Estática: no toca base de datos.
+// `anon` solo conserva INSERT en citizen_reports y SELECT en sectors (el formulario ciudadano, SW-060). Estática: no toca base de datos.
 // La prueba real contra Postgres está en tests/sw141-anon-grants-adversarial.test.mjs.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ assert.match(sql, /revoke all on all tables in schema public from anon/i, 'revoc
 assert.match(sql, /alter default privileges in schema public revoke all on tables from anon/i, 'revoca el privilegio por defecto para tablas futuras');
 assert.match(sql, /grant insert on public\.citizen_reports to anon/i, 'anon conserva INSERT en citizen_reports');
 const grants = [...sql.matchAll(/grant\s+([a-z, ]+?)\s+on\s+(?:table\s+)?([\w.]+)\s+to\s+anon/gi)].map((m) => `${m[1].trim().toLowerCase()} ${m[2].toLowerCase()}`);
-assert.deepEqual(grants, ['insert public.citizen_reports'], 'el único grant a anon es INSERT en citizen_reports');
+assert.deepEqual(grants, ['insert public.citizen_reports', 'select public.sectors'], 'los únicos grants a anon son INSERT en citizen_reports y SELECT en sectors (SW-060)');
 assert.doesNotMatch(sql, /to\s+(authenticated|service_role)/i, 'no cambia los permisos de authenticated ni service_role');
 assert.doesNotMatch(sql, /drop (table|policy)/i, 'no borra tablas ni políticas');
 
