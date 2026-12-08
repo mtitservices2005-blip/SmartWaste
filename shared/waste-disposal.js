@@ -132,6 +132,19 @@ export async function fetchDisposalHistory(client, { days = 1200, pageSize = 100
   return { ok: true, disposals: rows, truncated: true };
 }
 
+// SW-134: las corridas que referencian las descargas, completas y por tandas (la lista general de corridas viene recortada por el límite de filas).
+export async function fetchRunsByIds(client, ids = [], { chunk = 150 } = {}) {
+  if (!client?.from) return fail('No hay sesión activa.');
+  const unique = [...new Set(ids.filter(Boolean))];
+  const runs = [];
+  for (let i = 0; i < unique.length; i += chunk) {
+    const r = await client.from('route_runs').select('id,route_id,vehicle_id,driver_id,status,is_test,distance_meters,started_at,completed_at').in('id', unique.slice(i, i + chunk));
+    if (r.error) return fail(r.error);
+    runs.push(...(r.data ?? []));
+  }
+  return { ok: true, runs };
+}
+
 export async function saveDisposalSite(client, municipalityId, { id = null, name = '', kind = 'landfill', active = true } = {}) {
   if (!client?.rpc) return fail('No hay sesión activa.');
   const nm = String(name ?? '').replace(/\s+/g, ' ').trim();

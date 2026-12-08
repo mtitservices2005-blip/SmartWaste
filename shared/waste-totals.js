@@ -54,13 +54,15 @@ const byWeight = (a, b) => b.totalKg - a.totalKg || String(a.label).localeCompar
 const kgOf = (d) => (d.weight_kg === null || d.weight_kg === undefined || d.weight_kg === '' ? NaN : Number(d.weight_kg));
 
 // Suma una lista de descargas (ya filtradas por periodo): total, por camión y por ruta. Las anuladas no cuentan.
-function aggregate(list, { vehicles, routes, runs }) {
+function aggregate(list, { vehicles, routes, runs, includeTests = false }) {
   const vById = new Map(vehicles.map((v) => [v.id, v]));
   const rById = new Map(routes.map((r) => [r.id, r]));
   const runById = new Map(runs.map((r) => [r.id, r]));
   const total = newAcc(); const byV = new Map(); const byR = new Map();
   for (const d of list) {
     if (d.voided_at) continue;
+    // Igual que Métricas e Impacto: el peso de una corrida de prueba no cuenta salvo que se pida incluir pruebas.
+    if (!includeTests && runById.get(d.route_run_id)?.is_test) continue;
     const kg = kgOf(d);
     addTo(total, d.weight_source, kg);
     const vid = d.vehicle_id ?? null;
@@ -79,7 +81,7 @@ function aggregate(list, { vehicles, routes, runs }) {
   };
 }
 
-export function buildWasteTotals({ disposals = [], runs = [], vehicles = [], routes = [], granularity = 'month', count = null, now = new Date() } = {}) {
+export function buildWasteTotals({ disposals = [], runs = [], vehicles = [], routes = [], granularity = 'month', count = null, includeTests = false, now = new Date() } = {}) {
   const g = GRANULARITIES.includes(granularity) ? granularity : 'month';
   const n = Number.isInteger(count) && count > 0 ? count : DEFAULT_COUNT[g];
   const current = startOf(now, g);
@@ -91,21 +93,33 @@ export function buildWasteTotals({ disposals = [], runs = [], vehicles = [], rou
     buckets.push(b); index.set(start, b);
   }
   for (const d of disposals) index.get(startOf(d.unloaded_at, g))?.items.push(d);
-  const ctx = { vehicles, routes, runs };
+  const ctx = { vehicles, routes, runs, includeTests };
   const out = buckets.map((b) => ({ ...aggregate(b.items, ctx), id: b.key, key: b.key, label: b.label, start: b.start, end: b.end }));
   return { granularity: g, buckets: out, hasData: out.some((b) => b.count > 0) };
 }
 
 // Acumulado de la semana, el mes, el trimestre y el año en curso (para el resumen del reporte PDF).
-export function buildToDate({ disposals = [], runs = [], vehicles = [], routes = [], now = new Date() } = {}) {
-  const pick = (granularity) => buildWasteTotals({ disposals, runs, vehicles, routes, granularity, count: 1, now }).buckets[0];
+export function buildToDate({ disposals = [], runs = [], vehicles = [], routes = [], includeTests = false, now = new Date() } = {}) {
+  const pick = (granularity) => buildWasteTotals({ disposals, runs, vehicles, routes, granularity, count: 1, includeTests, now }).buckets[0];
   return { week: pick('week'), month: pick('month'), quarter: pick('quarter'), year: pick('year') };
 }
 
 // Los últimos `days` días contados como el texto del periodo de los reportes: hoy y los (days - 1) anteriores, en hora local.
-export function summarizeWasteRange({ disposals = [], runs = [], vehicles = [], routes = [], days = 30, now = new Date() } = {}) {
+export function summarizeWasteRange({ disposals = [], runs = [], vehicles = [], routes = [], days = 30, includeTests = false, now = new Date() } = {}) {
   const firstDay = startOf(now, 'day') - (Math.max(1, days) - 1) * DAY_MS;
   const fromInstant = firstDay - TZ_OFFSET_MS;
   const inRange = disposals.filter((d) => new Date(d.unloaded_at).getTime() >= fromInstant);
-  return { ...aggregate(inRange, { vehicles, routes, runs }), id: 'range', key: 'range', label: `Últimos ${days} días`, start: iso(firstDay), end: iso(startOf(now, 'day')) };
+  return { ...aggregate(inRange, { vehicles, routes, runs, includeTests }), id: 'range', key: 'range', label: `Últimos ${days} días`, start: iso(firstDay), end: iso(startOf(now, 'day')) };
+}
+
+// Aplica a las descargas los mismos filtros de camión, ruta y conductor que usa el reporte de Métricas.
+// La ruta y el conductor salen de la corrida; una descarga sin corrida no entra cuando se filtra por ellos.
+export function scopeDisposals({ disposals = [], runs = [], filters = {} } = {}) {
+  const { vehicleId, routeId, driverId } = filters ?? {};
+  if (!vehicleId && !routeId && !driverId) return disposals;
+  const runById = new Map(runs.map((r) => [r.id, r]));
+  return disposals.filter((d) => {
+    const r = runById.get(d.route_run_id);
+    return (!vehicleId || d.vehicle_id === vehicleId) && (!routeId || r?.route_id === routeId) && (!driverId || r?.driver_id === driverId);
+  });
 }

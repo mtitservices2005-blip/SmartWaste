@@ -51,9 +51,9 @@ import { fetchWasteReports, setWasteReportStatus, summarizeReports, projectPins,
 import { fetchSaibotIntegration, generateSaibotKey, saveSaibotSettings, ingestEndpoint } from '../shared/saibot-integration.js';
 import { renderWasteBoard, renderSaibotIntegration } from './components/waste-screens.js';
 import { liveMapUrl, fetchMunicipalityPublicInfo } from '../shared/public-links.js';
-import { DISPOSAL_UI, normalizeWasteSettings, isEnabled as wasteDisposalEnabled, summarizeDisposals, fetchWasteSettings, saveWasteSettings, fetchDisposalBoard, fetchDisposalHistory, saveDisposalSite, recordDisposal, voidDisposal } from '../shared/waste-disposal.js';
+import { DISPOSAL_UI, normalizeWasteSettings, isEnabled as wasteDisposalEnabled, summarizeDisposals, fetchWasteSettings, saveWasteSettings, fetchDisposalBoard, fetchDisposalHistory, fetchRunsByIds, saveDisposalSite, recordDisposal, voidDisposal } from '../shared/waste-disposal.js';
 import { renderDisposalSettings, renderDisposalBoard } from './components/disposal-screens.js';
-import { buildWasteTotals, buildToDate, summarizeWasteRange, GRANULARITIES as WASTE_GRANULARITIES, GRANULARITY_LABEL as WASTE_GRANULARITY_LABEL } from '../shared/waste-totals.js';
+import { buildWasteTotals, buildToDate, summarizeWasteRange, scopeDisposals, GRANULARITIES as WASTE_GRANULARITIES, GRANULARITY_LABEL as WASTE_GRANULARITY_LABEL } from '../shared/waste-totals.js';
 import { renderWasteTotals } from './components/waste-totals-screen.js';
 import { formatKg as formatDisposalKg } from '../shared/waste-disposal.js';
 import { createDriverTelemetrySession, createPersistentTelemetryQueue, flushInBatches } from '../shared/driver-app-telemetry.js';
@@ -876,7 +876,14 @@ function hydrateWasteTotals({ force = false } = {}) {
   wasteTotalsPromise = (async () => {
     const [h, ctx] = await Promise.all([fetchDisposalHistory(client), loadMetricsData()]);
     if (!h.ok) { wasteTotalsUi = { ...wasteTotalsUi, error: h.message }; }
-    else wasteTotalsUi = { ...wasteTotalsUi, loaded: true, at: Date.now(), disposals: h.disposals, truncated: h.truncated, error: '', ctx: ctx ? { runs: ctx.runs, vehicles: ctx.vehicles, routes: ctx.routes } : wasteTotalsUi.ctx };
+    else {
+      // La lista general de corridas viene recortada por el límite de filas: se piden completas las que las descargas referencian.
+      const base = ctx ? { runs: ctx.runs, vehicles: ctx.vehicles, routes: ctx.routes } : wasteTotalsUi.ctx;
+      const known = new Set(base.runs.map((r) => r.id));
+      const missing = [...new Set(h.disposals.map((x) => x.route_run_id).filter((id) => id && !known.has(id)))];
+      const extra = missing.length ? await fetchRunsByIds(client, missing) : { ok: true, runs: [] };
+      wasteTotalsUi = { ...wasteTotalsUi, loaded: true, at: Date.now(), disposals: h.disposals, truncated: h.truncated || !extra.ok, error: '', ctx: { ...base, runs: [...base.runs, ...(extra.ok ? extra.runs : [])] } };
+    }
     refreshDisposalViews();
   })().finally(() => { wasteTotalsPromise = null; });
   return wasteTotalsPromise;
@@ -888,12 +895,13 @@ document.addEventListener('click', (event) => {
   if (b) { wasteTotalsUi = { ...wasteTotalsUi, selectedKey: b.dataset.wasteBucket }; refreshDisposalViews(); }
 });
 // Datos de kilos para los reportes PDF; null si el peso está apagado o no se pudo cargar (el reporte sale sin esa sección).
-async function wasteForReport(days) {
+async function wasteForReport(days, { filters = {}, includeTests = false, scopeLabel = '' } = {}) {
   if (!getAuthClient() || !wasteDisposalEnabled(disposalSettings)) return null;
   await hydrateWasteTotals();
   if (!wasteTotalsUi.loaded) { showToast('No se pudieron cargar los kilos recogidos: el reporte sale sin esa sección.'); return null; }
-  const input = wasteTotalsInput(); const now = new Date();
-  return { enabled: true, range: summarizeWasteRange({ ...input, days, now }), toDate: buildToDate({ ...input, now }) };
+  const input = { ...wasteTotalsInput(), includeTests }; const now = new Date();
+  input.disposals = scopeDisposals({ disposals: input.disposals, runs: input.runs, filters });
+  return { enabled: true, scopeLabel, range: summarizeWasteRange({ ...input, days, now }), toDate: buildToDate({ ...input, now }) };
 }
 function disposalVehicles() { return trucks.filter((t) => t.real_id).map((t) => ({ id: t.real_id, label: t.plate ? `${t.unit} · ${t.plate}` : String(t.unit) })); }
 function renderDisposalBoardPanel() {
@@ -3959,7 +3967,9 @@ async function downloadReport(kind) {
   if (kind === 'metricas' && metrics.data) {
     const d = metrics.data;
     const view = buildMetricsView({ ...d, period: metrics.period, filters: metrics.filters });
-    const waste = await wasteForReport(metrics.period);
+    const f = metrics.filters ?? {};
+    const scopeLabel = [f.vehicleId && `camión ${d.vehicles.find((v) => v.id === f.vehicleId)?.code ?? f.vehicleId}`, f.routeId && `ruta ${routeName(f.routeId)}`, f.driverId && `conductor ${driverName(f.driverId)}`, f.includeTests && 'incluye corridas de prueba'].filter(Boolean).join(' · ');
+    const waste = await wasteForReport(metrics.period, { filters: f, includeTests: Boolean(f.includeTests), scopeLabel });
     printReport(renderMetricsReport({ view, period: metrics.period, municipalityName: reportMunicipalityName(), profile: municipalityProfile, rawRuns: d.runs, waste }));
   } else if (kind === 'impacto' && impactReal.data) {
     const d = impactReal.data;
