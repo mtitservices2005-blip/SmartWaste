@@ -51,8 +51,10 @@ import { fetchWasteReports, setWasteReportStatus, summarizeReports, projectPins,
 import { fetchSaibotIntegration, generateSaibotKey, saveSaibotSettings, ingestEndpoint } from '../shared/saibot-integration.js';
 import { renderWasteBoard, renderSaibotIntegration } from './components/waste-screens.js';
 import { liveMapUrl, fetchMunicipalityPublicInfo } from '../shared/public-links.js';
-import { DISPOSAL_UI, normalizeWasteSettings, isEnabled as wasteDisposalEnabled, summarizeDisposals, fetchWasteSettings, saveWasteSettings, fetchDisposalBoard, saveDisposalSite, recordDisposal, voidDisposal } from '../shared/waste-disposal.js';
+import { DISPOSAL_UI, normalizeWasteSettings, isEnabled as wasteDisposalEnabled, summarizeDisposals, fetchWasteSettings, saveWasteSettings, fetchDisposalBoard, fetchDisposalHistory, saveDisposalSite, recordDisposal, voidDisposal } from '../shared/waste-disposal.js';
 import { renderDisposalSettings, renderDisposalBoard } from './components/disposal-screens.js';
+import { buildWasteTotals, buildToDate, summarizeWasteRange, GRANULARITIES as WASTE_GRANULARITIES, GRANULARITY_LABEL as WASTE_GRANULARITY_LABEL } from '../shared/waste-totals.js';
+import { renderWasteTotals } from './components/waste-totals-screen.js';
 import { formatKg as formatDisposalKg } from '../shared/waste-disposal.js';
 import { createDriverTelemetrySession, createPersistentTelemetryQueue, flushInBatches } from '../shared/driver-app-telemetry.js';
 import { createOfflineAssignmentAdapter } from '../shared/driver-offline-net.js';
@@ -852,13 +854,55 @@ async function toggleSaibotEnabled(checked) {
 // SW-130: peso y destino de lo que se recoge (opcional por ayuntamiento; solo con backend real).
 let disposalSettings = normalizeWasteSettings(null);
 let disposalUi = { loaded: false, sites: [], disposals: [], voidingId: null, error: '', status: '', busy: false };
+
+// SW-134: kilos y toneladas por semana, mes, trimestre y año, por camión y por ruta. El historial pesa más que el tablero de 30 días,
+// así que se recarga cada 10 minutos o al registrar y anular descargas, no cada minuto.
+let wasteTotalsUi = { loaded: false, at: 0, disposals: [], truncated: false, ctx: { runs: [], vehicles: [], routes: [] }, granularity: 'month', selectedKey: null, error: '' };
+let wasteTotalsPromise = null;
+const WASTE_TOTALS_UI = Object.freeze({ GRANULARITIES: WASTE_GRANULARITIES, GRANULARITY_LABEL: WASTE_GRANULARITY_LABEL });
+const wasteTotalsInput = () => ({ disposals: wasteTotalsUi.disposals, ...wasteTotalsUi.ctx });
+function renderWasteTotalsPanel() {
+  if (wasteTotalsUi.error && !wasteTotalsUi.loaded) return `<p class="sw-waste__error" role="alert">${escapeHtml(wasteTotalsUi.error)}</p>`;
+  if (!wasteTotalsUi.loaded) return '<p class="demo">Cargando el recogido por periodo…</p>';
+  const totals = buildWasteTotals({ ...wasteTotalsInput(), granularity: wasteTotalsUi.granularity });
+  const note = wasteTotalsUi.truncated ? '<p class="demo">Se leyeron solo las descargas más recientes; los totales de periodos muy antiguos pueden estar incompletos.</p>' : '';
+  return renderWasteTotals({ ui: WASTE_TOTALS_UI, totals, granularity: totals.granularity, selectedKey: wasteTotalsUi.selectedKey }) + note;
+}
+function hydrateWasteTotals({ force = false } = {}) {
+  const client = getAuthClient();
+  if (!client || !wasteDisposalEnabled(disposalSettings)) return Promise.resolve();
+  if (wasteTotalsPromise) return wasteTotalsPromise;
+  if (!force && wasteTotalsUi.loaded && Date.now() - wasteTotalsUi.at < 600000) return Promise.resolve();
+  wasteTotalsPromise = (async () => {
+    const [h, ctx] = await Promise.all([fetchDisposalHistory(client), loadMetricsData()]);
+    if (!h.ok) { wasteTotalsUi = { ...wasteTotalsUi, error: h.message }; }
+    else wasteTotalsUi = { ...wasteTotalsUi, loaded: true, at: Date.now(), disposals: h.disposals, truncated: h.truncated, error: '', ctx: ctx ? { runs: ctx.runs, vehicles: ctx.vehicles, routes: ctx.routes } : wasteTotalsUi.ctx };
+    refreshDisposalViews();
+  })().finally(() => { wasteTotalsPromise = null; });
+  return wasteTotalsPromise;
+}
+document.addEventListener('click', (event) => {
+  const g = event.target.closest?.('[data-waste-granularity]');
+  if (g) { wasteTotalsUi = { ...wasteTotalsUi, granularity: g.dataset.wasteGranularity, selectedKey: null }; refreshDisposalViews(); return; }
+  const b = event.target.closest?.('[data-waste-bucket]');
+  if (b) { wasteTotalsUi = { ...wasteTotalsUi, selectedKey: b.dataset.wasteBucket }; refreshDisposalViews(); }
+});
+// Datos de kilos para los reportes PDF; null si el peso está apagado o no se pudo cargar (el reporte sale sin esa sección).
+async function wasteForReport(days) {
+  if (!getAuthClient() || !wasteDisposalEnabled(disposalSettings)) return null;
+  await hydrateWasteTotals();
+  if (!wasteTotalsUi.loaded) { showToast('No se pudieron cargar los kilos recogidos: el reporte sale sin esa sección.'); return null; }
+  const input = wasteTotalsInput(); const now = new Date();
+  return { enabled: true, range: summarizeWasteRange({ ...input, days, now }), toDate: buildToDate({ ...input, now }) };
+}
 function disposalVehicles() { return trucks.filter((t) => t.real_id).map((t) => ({ id: t.real_id, label: t.plate ? `${t.unit} · ${t.plate}` : String(t.unit) })); }
 function renderDisposalBoardPanel() {
   if (!getAuthClient()) return '<h2>Peso y destino</h2><p class="demo">Disponible cuando el ayuntamiento inicia sesión con su cuenta.</p>';
   const now = new Date();
   const opts = { now, sites: disposalUi.sites };
-  return renderDisposalBoard({ ui: DISPOSAL_UI, ...disposalUi, enabled: wasteDisposalEnabled(disposalSettings), mode: disposalSettings.mode, settings: disposalSettings, vehicles: disposalVehicles(),
+  const board = renderDisposalBoard({ ui: DISPOSAL_UI, ...disposalUi, enabled: wasteDisposalEnabled(disposalSettings), mode: disposalSettings.mode, settings: disposalSettings, vehicles: disposalVehicles(),
     week: summarizeDisposals(disposalUi.disposals, { ...opts, sinceMs: 7 * 86400000 }), month: summarizeDisposals(disposalUi.disposals, { ...opts, sinceMs: 30 * 86400000 }) });
+  return wasteDisposalEnabled(disposalSettings) ? board + renderWasteTotalsPanel() : board;
 }
 function refreshDisposalViews() {
   const box = document.getElementById('disposalBoardRoot'); if (box) box.innerHTML = renderDisposalBoardPanel();
@@ -877,6 +921,7 @@ async function hydrateDisposals() {
   const r = await fetchDisposalBoard(client);
   disposalUi = r.ok ? { ...disposalUi, loaded: true, sites: r.sites, disposals: r.disposals, error: '' } : { ...disposalUi, loaded: true, error: r.message };
   refreshDisposalViews();
+  hydrateWasteTotals();
 }
 async function changeDisposalSettings(next) {
   const client = getAuthClient(); if (!client) return;
@@ -909,6 +954,7 @@ async function handleDisposalClick(event) {
     disposalUi = { ...disposalUi, busy: true, error: '', status: '' }; refreshDisposalViews();
     const r = await recordDisposal(client, currentMunicipalityId(), { vehicleId: val('dispVehicle'), siteId: val('dispSite'), source: val('dispSource'), weightKg: val('dispWeight'), ticket: val('dispTicket'), fillLevel: val('dispFill'), note: val('dispNote') }, { mode: disposalSettings.mode, settings: disposalSettings });
     disposalUi = { ...disposalUi, busy: false, status: r.ok ? 'Descarga registrada.' : '', error: r.ok ? '' : r.message };
+    if (r.ok) hydrateWasteTotals({ force: true });
     if (r.ok) { const b = await fetchDisposalBoard(client); if (b.ok) disposalUi = { ...disposalUi, sites: b.sites, disposals: b.disposals }; }
     refreshDisposalViews(); return;
   }
@@ -921,6 +967,7 @@ async function handleDisposalClick(event) {
     disposalUi = { ...disposalUi, busy: true, error: '', status: '' }; refreshDisposalViews();
     const r = await voidDisposal(client, { disposalId: confirmVoid.dataset.dispVoidConfirm, reason });
     disposalUi = { ...disposalUi, busy: false, voidingId: r.ok ? null : disposalUi.voidingId, status: r.ok ? 'Descarga anulada.' : '', error: r.ok ? '' : r.message };
+    if (r.ok) hydrateWasteTotals({ force: true });
     if (r.ok) { const b = await fetchDisposalBoard(client); if (b.ok) disposalUi = { ...disposalUi, sites: b.sites, disposals: b.disposals }; }
     refreshDisposalViews();
   }
@@ -3908,15 +3955,17 @@ async function loadImpactReal() {
   renderImpactRealScreen();
 }
 // SW-115: "Descargar reporte PDF" (Métricas e Impacto y Ahorros). Abre el diálogo de impresión con el reporte; ahí se elige "Guardar como PDF".
-function downloadReport(kind) {
+async function downloadReport(kind) {
   if (kind === 'metricas' && metrics.data) {
     const d = metrics.data;
     const view = buildMetricsView({ ...d, period: metrics.period, filters: metrics.filters });
-    printReport(renderMetricsReport({ view, period: metrics.period, municipalityName: reportMunicipalityName(), profile: municipalityProfile, rawRuns: d.runs }));
+    const waste = await wasteForReport(metrics.period);
+    printReport(renderMetricsReport({ view, period: metrics.period, municipalityName: reportMunicipalityName(), profile: municipalityProfile, rawRuns: d.runs, waste }));
   } else if (kind === 'impacto' && impactReal.data) {
     const d = impactReal.data;
     const model = buildRealImpact({ runs: d.runs, vehicles: d.vehicles, fuelLogs: d.fuelLogs, routes: d.routes, routeStops: impactReal.routeStops, costParameters: currentImpactAssumptions(), periodDays: impactReal.period });
-    printReport(renderImpactReport({ model, period: impactReal.period, municipalityName: reportMunicipalityName(), profile: municipalityProfile, priceConfigured: impactCostParametersConfigured }));
+    const waste = await wasteForReport(impactReal.period);
+    printReport(renderImpactReport({ model, period: impactReal.period, municipalityName: reportMunicipalityName(), profile: municipalityProfile, priceConfigured: impactCostParametersConfigured, waste }));
   } else { showToast('Espera a que carguen los datos para descargar el reporte.'); }
 }
 document.addEventListener('click', (event) => {

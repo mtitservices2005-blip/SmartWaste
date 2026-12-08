@@ -117,6 +117,21 @@ export async function fetchDisposalBoard(client, { days = 30, now = new Date() }
   return { ok: true, sites: sites.data ?? [], disposals: disposals.data ?? [] };
 }
 
+// SW-134: historial para los totales por semana, mes, trimestre y año. Pagina de a `pageSize` y avisa si se topó el límite.
+export async function fetchDisposalHistory(client, { days = 1200, pageSize = 1000, maxRows = 20000, now = new Date() } = {}) {
+  if (!client?.from) return fail('No hay sesión activa.');
+  const since = new Date(now.getTime() - days * 86400000).toISOString();
+  const rows = [];
+  for (let from = 0; from < maxRows; from += pageSize) {
+    const r = await client.from('waste_disposals').select('id,vehicle_id,route_run_id,site_id,weight_kg,weight_source,unloaded_at,voided_at').is('voided_at', null).gte('unloaded_at', since).order('unloaded_at', { ascending: false }).order('id', { ascending: true }).range(from, from + pageSize - 1);
+    if (r.error) return fail(r.error);
+    const page = r.data ?? [];
+    rows.push(...page);
+    if (page.length < pageSize) return { ok: true, disposals: rows, truncated: false };
+  }
+  return { ok: true, disposals: rows, truncated: true };
+}
+
 export async function saveDisposalSite(client, municipalityId, { id = null, name = '', kind = 'landfill', active = true } = {}) {
   if (!client?.rpc) return fail('No hay sesión activa.');
   const nm = String(name ?? '').replace(/\s+/g, ' ').trim();
