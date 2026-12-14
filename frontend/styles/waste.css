@@ -63,3 +63,7 @@
 .sw-waste__pill--disp-scale{border-color:var(--color-success);color:var(--color-success)}
 .sw-waste__pill--disp-estimated{border-color:var(--color-warning);color:var(--color-warning)}
 .sw-waste__pill--disp-none{border-color:var(--color-border);color:var(--color-muted)}
+
+/* SW-134: agrupación activa y fila seleccionada del panel Recogido por periodo */
+.sw-waste__btn.is-active,.sw-waste__btn[aria-pressed="true"]{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-primary-contrast)}
+.sw-disp__table tr.selected td{background:var(--color-background-alt)}
