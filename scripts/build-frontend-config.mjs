@@ -15,6 +15,7 @@
 import { readFileSync, writeFileSync, mkdirSync, cpSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { buildAyuda } from './build-ayuda.mjs';
 
 const FRONTEND_DIR = fileURLToPath(new URL('../frontend', import.meta.url));
 const SHARED_DIR = fileURLToPath(new URL('../shared', import.meta.url));
@@ -67,6 +68,11 @@ cpSync(SHARED_DIR, DIST_SHARED_DIR, { recursive: true });
 // frontend/ para que el paquete móvil, que copia frontend/ entero, no se incruste a sí mismo.
 const DOWNLOADS_DIR = fileURLToPath(new URL('../downloads', import.meta.url));
 if (existsSync(DOWNLOADS_DIR)) cpSync(DOWNLOADS_DIR, join(DIST_DIR, 'downloads'), { recursive: true });
+
+// H4: centro de ayuda (/ayuda). Se genera desde docs/ayuda/*.md; si el directorio no existe (checkout viejo) se omite.
+const AYUDA_SRC = fileURLToPath(new URL('../docs/ayuda', import.meta.url));
+if (existsSync(join(AYUDA_SRC, '_config.json'))) buildAyuda({ srcDir: AYUDA_SRC, outDir: join(DIST_DIR, 'ayuda') });
+else console.warn('docs/ayuda no existe: dist/ queda sin centro de ayuda.');
 for (const file of readdirSync(DIST_DIR)) {
   if (!file.endsWith('.js')) continue;
   const filePath = join(DIST_DIR, file);

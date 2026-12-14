@@ -1,0 +1,42 @@
+# Centro de ayuda de SmartWaste (`/ayuda`)
+
+Cada archivo `docs/ayuda/<id>.md` es un artículo. El generador (`scripts/build-ayuda.mjs`) los convierte en páginas estáticas durante el build; nada generado se guarda en git.
+
+## Formato de un artículo
+
+```
+---
+id: elegir-contrasena        # igual al nombre del archivo, sin .md
+titulo: Elegir contraseña o entrar con Google
+seccion: 1                   # 1 a 10, ver SECCIONES en scripts/build-ayuda.mjs
+audiencia: todos             # todos | administrador | despachador | conductor
+lectura: 2                   # minutos, número entero
+version_app: 1.0.4
+actualizado: 2026-12-13
+---
+## Primer apartado
+
+1. Pasos numerados y cortos.
+```
+
+- Markdown permitido: títulos `##` y `###`, párrafos, listas con `-` y `1.`, tablas con `|`, `**negrita**`, `` `código` ``, enlaces `https://`, `mailto:`, `#ancla` y `./otro-articulo`. Todo lo demás (HTML, `javascript:`) se rechaza.
+- El bloque "¿Sigues con el problema?" lo agrega el generador; el correo sale de `_config.json`.
+- Los textos siguen `docs/UX_COPY_GUIDE.md`: español claro, frases cortas, textos exactos de los botones.
+- Solo se describe lo que la app hace hoy.
+
+## Cómo probar
+
+```
+node tests/ayuda-lib.test.mjs
+node tests/ayuda-build.test.mjs
+node tests/ayuda-contenido.test.mjs
+node scripts/build-frontend-config.mjs   # genera dist/ayuda/
+```
+
+## Paquete sin internet del APK
+
+`mobile/scripts/build-web.mjs` genera `mobile/www/ayuda/` solo con los artículos de la sección 6 (audiencia `conductor` o `todos`), con enlaces relativos y el índice del buscador incrustado.
+
+## Regla de mantenimiento (propuesta)
+
+Ningún hito SW-XXX que cambie lo que ve el usuario se cierra sin su artículo de ayuda nuevo o actualizado (campo `actualizado` y `version_app` al día). Esta regla es una propuesta del hito H4: queda por decidir si el Project Owner la incorpora a `CLAUDE.md`.
