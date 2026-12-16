@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { resolveBackendConfig, resolveUpdateManifestUrl } from './backend-config.mjs';
+import { buildAyuda } from '../../scripts/build-ayuda.mjs';
 
 const mobileDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const repositoryDir = dirname(mobileDir);
@@ -45,6 +46,8 @@ cpSync(frontendDir, outputDir, { recursive: true });
 cpSync(sharedDir, outputSharedDir, { recursive: true });
 // SW-108: la página de descarga es solo del sitio web; no tiene sentido dentro del APK.
 rmSync(join(outputDir, 'descargar.html'), { force: true });
+// H4: ayuda del conductor sin internet (solo sección 6, enlaces relativos, buscador con el índice incrustado).
+buildAyuda({ srcDir: join(repositoryDir, 'docs', 'ayuda'), outDir: join(outputDir, 'ayuda'), audiences: ['conductor', 'todos'], sections: [6], offline: true });
 
 buildSync({ entryPoints: [nativeEntryPath], bundle: true, outfile: join(outputDir, 'native-background-geolocation.js'), format: 'iife', platform: 'browser' });
 

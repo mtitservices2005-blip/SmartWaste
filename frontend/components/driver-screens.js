@@ -44,6 +44,7 @@ export function renderDriverToday({ name = '', dateText = '', unit = null, gpsAc
     <h2 class="sw-driver__label">Rutas de hoy · ${routes.length}</h2>
     ${list}
     <p class="sw-driver__foot">Al iniciar, tu ubicación se comparte con la central en tiempo real.</p>
+    ${routes.some((r) => r.slot === 'en-curso') ? '' : helpLink()}
     <button type="button" class="sw-driver__link sw-driver__link--center" data-driver-logout>Cerrar sesión</button>
   </section>`;
 }
@@ -84,6 +85,9 @@ export function renderDriverFinish({ routeName = '', timeText = '—', distanceT
   </section>`;
 }
 
+// H4: la ayuda va empaquetada en la app (sección 6), por eso el enlace es relativo y funciona sin internet.
+const helpLink = () => '<a class="sw-driver__link sw-driver__link--center" href="./ayuda/index.html" data-driver-help>Ayuda</a>';
+
 export function renderDriverAccess({ errorMessage = '' } = {}) {
   const err = errorMessage ? `<p class="sw-driver__error" role="alert">${e(errorMessage)}</p>` : '<p class="sw-driver__error" role="alert"></p>';
   return `<section class="sw-driver sw-driver--access" aria-label="Acceso del conductor">
@@ -102,6 +106,7 @@ export function renderDriverAccess({ errorMessage = '' } = {}) {
       <button type="submit" class="sw-driver__cta">Entrar</button>
     </form>
     <p class="sw-driver__foot">¿No tienes acceso? Pídele a la central que registre tu correo.</p>
+    ${helpLink()}
   </section>`;
 }
 

@@ -25,6 +25,17 @@
     {
       "source": "/registro",
       "destination": "/registro.html"
+    },
+    {
+      "source": "/ayuda/:slug",
+      "destination": "/ayuda/:slug.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/ayuda",
+      "destination": "/ayuda/",
+      "permanent": false
     }
   ],
   "headers": [
