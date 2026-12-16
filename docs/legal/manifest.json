@@ -1,0 +1,74 @@
+{
+  "documents": [
+    {
+      "id": "acuerdo-tratamiento-datos",
+      "titulo": "Acuerdo de tratamiento de datos personales",
+      "version": "0.1",
+      "vigencia": "2026-12-10",
+      "estado": "borrador",
+      "archivo": "acuerdo-tratamiento-datos.md",
+      "sha256": "8ab81077152d6e836314315bf488f196ddaed000d7c1b2fca694562adaba42ed",
+      "pendientes": 14
+    },
+    {
+      "id": "aviso-conductor",
+      "titulo": "Aviso al conductor sobre el registro de ubicación",
+      "version": "0.1",
+      "vigencia": "2026-12-10",
+      "estado": "borrador",
+      "archivo": "aviso-conductor.md",
+      "sha256": "809633dcb55994d185c49193143b525aa2835c346c6e47f59de1dfc21af1a45c",
+      "pendientes": 3
+    },
+    {
+      "id": "aviso-mapa-publico",
+      "titulo": "Aviso del mapa público en vivo",
+      "version": "0.1",
+      "vigencia": "2026-12-10",
+      "estado": "borrador",
+      "archivo": "aviso-mapa-publico.md",
+      "sha256": "c84587087ba2e7d01dc2e50aadd0c191f2155737f353c670c63368e5ef2962c8",
+      "pendientes": 1
+    },
+    {
+      "id": "contrato-servicio",
+      "titulo": "Contrato de servicio y licencia de SmartWaste IA",
+      "version": "0.1",
+      "vigencia": "2026-12-10",
+      "estado": "borrador",
+      "archivo": "contrato-servicio.md",
+      "sha256": "38ae19cbd269f3442de5c3b43c2f06446bd3231290f13bb2c29e061994fcbd6a",
+      "pendientes": 10
+    },
+    {
+      "id": "politica-privacidad",
+      "titulo": "Política de privacidad de SmartWaste IA",
+      "version": "0.1",
+      "vigencia": "2026-12-10",
+      "estado": "borrador",
+      "archivo": "politica-privacidad.md",
+      "sha256": "7321ce7560c377ed83cec3218641c52f628b0ef065f1c3a8624deade18c9c6f9",
+      "pendientes": 5
+    },
+    {
+      "id": "procedimientos-internos",
+      "titulo": "Procedimientos internos de privacidad y seguridad de MT IT Services",
+      "version": "0.1",
+      "vigencia": "2026-12-10",
+      "estado": "borrador",
+      "archivo": "procedimientos-internos.md",
+      "sha256": "0a4493585f3ca81f06e94f27b89fc13de36d3a7779af310ad8b85f75b5381668",
+      "pendientes": 9
+    },
+    {
+      "id": "terminos-uso",
+      "titulo": "Términos de uso de SmartWaste IA",
+      "version": "0.1",
+      "vigencia": "2026-12-10",
+      "estado": "borrador",
+      "archivo": "terminos-uso.md",
+      "sha256": "d52a4fd0ff7ceffd938596cd875b98ee5fad901a9e52c4ecca2c58219b37665f",
+      "pendientes": 1
+    }
+  ]
+}
