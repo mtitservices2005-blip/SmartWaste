@@ -40,3 +40,12 @@ node scripts/build-frontend-config.mjs   # genera dist/ayuda/
 ## Regla de mantenimiento (propuesta)
 
 Ningún hito SW-XXX que cambie lo que ve el usuario se cierra sin su artículo de ayuda nuevo o actualizado (campo `actualizado` y `version_app` al día). Esta regla es una propuesta del hito H4: queda por decidir si el Project Owner la incorpora a `CLAUDE.md`.
+
+## Ayuda contextual (H5)
+
+El icono "?" del riel abre, en otra pestaña, el artículo de la pantalla en la que está la persona. Qué artículo corresponde a cada pantalla lo dice `ayuda-map.json` (pantalla → `id` del artículo):
+
+- Pantallas válidas: `resumen`, `supervisor`, `ciudadania`, `impacto`, `configuracion`, `master` y `operaciones/<vista>` (`mapa`, `rutas`, `flota`, `incidencias`, `basura`, `descargas`, `estadisticas`).
+- Una pantalla que no aparece en el mapa simplemente no muestra el icono. Al compilar, un `id` que no existe se descarta, y `tests/ayuda-contextual.test.mjs` falla si el mapa apunta a una pantalla desconocida o a un artículo inexistente.
+- Para dar ayuda a una pantalla nueva: escribir el artículo y añadir una línea al mapa. No hay que tocar código.
+- El mapa no va en el paquete sin internet del APK (el conductor usa el enlace "Ayuda" de su propia app).

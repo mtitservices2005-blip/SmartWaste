@@ -141,5 +141,14 @@ ${list}
   writeFileSync(join(outDir, 'ayuda.js'), (offline ? `globalThis.AYUDA_INDEX = ${JSON.stringify(index)};\n` : '') + SEARCH_JS);
   if (!offline) writeFileSync(join(outDir, 'search-index.json'), JSON.stringify(index));
 
+  // H5: el mapa pantalla→artículo solo lleva artículos que existen en este paquete (si no, el icono no aparece).
+  const mapPath = join(srcDir, 'ayuda-map.json');
+  if (!offline && existsSync(mapPath)) {
+    let raw;
+    try { raw = JSON.parse(readFileSync(mapPath, 'utf8')); } catch (e) { throw new Error(`${mapPath}: no es JSON válido (${e.message})`); }
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`${mapPath}: debe ser un objeto pantalla → id de artículo`);
+    writeFileSync(join(outDir, 'ayuda-map.json'), JSON.stringify(Object.fromEntries(Object.entries(raw).filter(([, id]) => ids.has(id)))));
+  }
+
   return { articles: sorted.map((a) => a.meta.id) };
 }

@@ -11,6 +11,7 @@ const ICONS = {
   ciudadania: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.2"/><path d="M16 14.2c2.6.2 5 2.2 5 5.8"/>',
   estadisticas: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   mas: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+  ayuda: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.9M12 17.2v.1"/>',
   tema: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>'
 };
 
@@ -53,6 +54,6 @@ export function renderRail({ hash = '', hideDemo = false } = {}) {
     + `<nav class="sw-rail__nav" aria-label="Navegación principal">${opsLinks}`
     + `<button type="button" class="sw-rail__link" id="swMoreBtn" aria-expanded="false" aria-controls="swMore" aria-label="Más secciones" title="Más secciones">${svg(ICONS.mas)}</button></nav>`
     + `<div class="sw-rail__more" id="swMore" hidden>${moreLinks}</div>`
-    + `<div class="sw-rail__foot"><button type="button" class="sw-rail__link" id="swThemeBtn" aria-label="Cambiar tema" title="Cambiar tema">${svg(ICONS.tema)}</button></div>`
+    + `<div class="sw-rail__foot"><a class="sw-rail__link" id="swHelp" hidden target="_blank" rel="noopener" aria-label="Ayuda sobre esta pantalla" title="Ayuda sobre esta pantalla">${svg(ICONS.ayuda)}</a><button type="button" class="sw-rail__link" id="swThemeBtn" aria-label="Cambiar tema" title="Cambiar tema">${svg(ICONS.tema)}</button></div>`
     + `</header>`;
 }
