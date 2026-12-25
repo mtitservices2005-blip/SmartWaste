@@ -13,7 +13,7 @@ Borrador para revisión del abogado. No es un texto vigente.
 
 ## Partes y roles
 
-El Ayuntamiento de [[POR DEFINIR: nombre oficial del ayuntamiento]] es el responsable de los datos personales que se tratan en SmartWaste IA. Decide para qué se usan y quién tiene cuenta.
+El Ayuntamiento de {{ayuntamiento.nombre_oficial}} es el responsable de los datos personales que se tratan en SmartWaste IA. Decide para qué se usan y quién tiene cuenta.
 
 MT IT Services, [[POR DEFINIR: razón social, RNC y domicilio de MT IT Services]], es el encargado. Trata los datos únicamente por cuenta del Ayuntamiento y siguiendo sus instrucciones, tal como lo establece la Ley 172-13 de protección de datos personales.
 

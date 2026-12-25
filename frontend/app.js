@@ -2300,7 +2300,7 @@ function readProfileDraftFromDom() {
   const root = document.getElementById('configProfile'); if (!root) return;
   const val = (sel) => root.querySelector(sel)?.value ?? '';
   const signers = [...root.querySelectorAll('[data-profile-signer-name]')].map((el) => ({ name: el.value, role: root.querySelector(`[data-profile-signer-role="${el.dataset.profileSignerName}"]`)?.value ?? '' }));
-  profileDraft = { ...profileDraft, officialName: val('[data-profile-field="officialName"]'), address: val('[data-profile-field="address"]'), phone: val('[data-profile-field="phone"]'), email: val('[data-profile-field="email"]'), signers };
+  profileDraft = { ...profileDraft, officialName: val('[data-profile-field="officialName"]'), address: val('[data-profile-field="address"]'), phone: val('[data-profile-field="phone"]'), email: val('[data-profile-field="email"]'), legalRepName: val('[data-profile-field="legalRepName"]'), legalRepRole: val('[data-profile-field="legalRepRole"]'), legalContact: val('[data-profile-field="legalContact"]'), signers };
 }
 // SW-132: enlace público del mapa en vivo de este ayuntamiento (cada uno tiene el suyo, con su slug).
 let publicLinks = { slug: '', status: '' };
