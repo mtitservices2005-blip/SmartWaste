@@ -13,7 +13,7 @@ Borrador para revisión del abogado. No es un texto vigente.
 
 ## Objeto
 
-Este contrato se celebra entre MT IT Services, [[POR DEFINIR: razón social, RNC y domicilio de MT IT Services]] (en adelante, "MT IT Services"), y el Ayuntamiento de [[POR DEFINIR: nombre oficial del ayuntamiento y datos de su representante legal]] (en adelante, "el Ayuntamiento").
+Este contrato se celebra entre MT IT Services, [[POR DEFINIR: razón social, RNC y domicilio de MT IT Services]] (en adelante, "MT IT Services"), y el Ayuntamiento de {{ayuntamiento.nombre_oficial}}, con domicilio en {{ayuntamiento.domicilio}}, representado por {{ayuntamiento.representante_nombre}}, en su calidad de {{ayuntamiento.representante_cargo}} (en adelante, "el Ayuntamiento").
 
 MT IT Services presta al Ayuntamiento acceso a SmartWaste IA: una plataforma web y una aplicación Android para el conductor, que sirven para crear rutas, registrar camiones y conductores, ver las corridas en vivo y consultar métricas, reportes y ahorros de la recolección de residuos.
 

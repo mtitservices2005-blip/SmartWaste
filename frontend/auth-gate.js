@@ -19,6 +19,7 @@ import { renderDriverAccess } from './components/driver-screens.js';
 import { decideDriverAccess, DRIVER_ACCESS_DENIED_MESSAGE } from '../shared/driver-access.js';
 import { findDriverRow } from '../shared/driver-data.js';
 import { DRIVER_REDIRECT_URL, extractAuthCode, needsOwnPassword } from '../shared/driver-oauth.js';
+import { shouldRequireLegal, runLegalGate } from './legal-gate.js';
 import { createDriverAccessStore, decideOfflineAccess, OFFLINE_ACCESS_MAX_DAYS } from '../shared/driver-offline-access.js';
 
 // Which top-level <section id="..."> each role may see, per docs/ROLE_PERMISSION_MATRIX.md.
@@ -269,6 +270,21 @@ export async function initAuthGate() {
     renderLogoutButton(client);
   }
 
+  // SW-150 (H3): el administrador del ayuntamiento no ve nada hasta aceptar los documentos legales. Apagado por defecto
+  // (window.SMARTWASTE_LEGAL_ACCEPTANCE). Si no se pueden cargar los documentos, NO se deja pasar: se explica y se reintenta recargando.
+  async function admitLegal(resolved) {
+    if (!shouldRequireLegal({ role: resolved.ctx.role })) return;
+    try {
+      await runLegalGate({ client, ctx: resolved.ctx, user: resolved.user, functionUrl: `${config.url}/functions/v1/accept-legal-documents` });
+    } catch {
+      const blocked = document.createElement('div');
+      blocked.className = 'sw-legal-overlay';
+      blocked.innerHTML = '<section class="sw-legal" role="alert"><h1>No pudimos cargar los documentos</h1><p>Revisa tu conexión y recarga la página para continuar.</p></section>';
+      document.body.appendChild(blocked);
+      await new Promise(() => {});
+    }
+  }
+
   function requireOwnPassword(resolved) {
     const passwordOverlay = renderPasswordChangeOverlay();
     return new Promise((resolve) => {
@@ -287,6 +303,7 @@ export async function initAuthGate() {
         try {
           await setOwnPassword(client, password);
           passwordOverlay.remove();
+          await admitLegal(resolved);
           grantApplicationAccess(resolved.ctx, resolved.user);
           resolve(resolved.ctx);
         } catch {
@@ -317,6 +334,7 @@ export async function initAuthGate() {
     const access = await checkDriverAccess(existing);
     if (access.allowed) {
       if (needsOwnPassword(existing.user) || recoveryReturn) return requireOwnPassword(existing);
+      await admitLegal(existing);
       grantApplicationAccess(existing.ctx, existing.user);
       return existing.ctx;
     }
@@ -346,6 +364,7 @@ export async function initAuthGate() {
       overlay.remove();
       // D5: quien entra con Google no repite la contraseña temporal; con correo y contraseña sí.
       if (needsOwnPassword(resolved.user)) { resolve(await requireOwnPassword(resolved)); return; }
+      await admitLegal(resolved);
       grantApplicationAccess(resolved.ctx, resolved.user);
       resolve(resolved.ctx);
     }

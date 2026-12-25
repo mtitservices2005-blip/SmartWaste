@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync, mkdirSync, cpSync, readdirSync, existsSync
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { buildAyuda } from './build-ayuda.mjs';
+import { REQUIRED_DOCUMENTS } from '../shared/legal-acceptance.js';
 
 const FRONTEND_DIR = fileURLToPath(new URL('../frontend', import.meta.url));
 const SHARED_DIR = fileURLToPath(new URL('../shared', import.meta.url));
@@ -37,11 +38,11 @@ function stripPreviousConfigBlock(html) {
   return html.slice(0, startIndex) + html.slice(afterEnd).replace(/^\n/, '');
 }
 
-function writeSupabaseConfigIntoIndexHtml({ url, anonKey, municipality_id, hideDemo, googleLogin }, htmlPath = INDEX_HTML_PATH, scriptSrc = './app.js') {
+function writeSupabaseConfigIntoIndexHtml({ url, anonKey, municipality_id, hideDemo, googleLogin, legalAcceptance }, htmlPath = INDEX_HTML_PATH, scriptSrc = './app.js') {
   const html = readFileSync(htmlPath, 'utf8');
   const configBlock = `${CONFIG_START}
   <script>
-    window.SMARTWASTE_SUPABASE_CONFIG = ${JSON.stringify({ url, anonKey, municipality_id: municipality_id || null, hideDemo: Boolean(hideDemo), ...(googleLogin ? { googleLogin: true } : {}) })};
+    window.SMARTWASTE_SUPABASE_CONFIG = ${JSON.stringify({ url, anonKey, municipality_id: municipality_id || null, hideDemo: Boolean(hideDemo), ...(googleLogin ? { googleLogin: true } : {}) })};${legalAcceptance ? '\n    window.SMARTWASTE_LEGAL_ACCEPTANCE = true;' : ''}
   </script>
   ${CONFIG_END}
 `;
@@ -73,6 +74,22 @@ if (existsSync(DOWNLOADS_DIR)) cpSync(DOWNLOADS_DIR, join(DIST_DIR, 'downloads')
 const AYUDA_SRC = fileURLToPath(new URL('../docs/ayuda', import.meta.url));
 if (existsSync(join(AYUDA_SRC, '_config.json'))) buildAyuda({ srcDir: AYUDA_SRC, outDir: join(DIST_DIR, 'ayuda') });
 else console.warn('docs/ayuda no existe: dist/ queda sin centro de ayuda.');
+
+// SW-150 (H3): los textos legales (plantillas + manifest) se publican en /legal/ para la pantalla de aceptación.
+// El manifest fija la huella de cada plantilla: lo que se muestra es exactamente lo que se registra.
+const LEGAL_DIR = fileURLToPath(new URL('../docs/legal', import.meta.url));
+if (existsSync(LEGAL_DIR)) {
+  // Solo con la bandera encendida y solo lo que la pantalla necesita (nada de procedimientos internos ni borradores ajenos).
+  if (process.env.SMARTWASTE_LEGAL_ACCEPTANCE === 'true') {
+    mkdirSync(join(DIST_DIR, 'legal'), { recursive: true });
+    const legalManifest = JSON.parse(readFileSync(join(LEGAL_DIR, 'manifest.json'), 'utf8'));
+    writeFileSync(join(DIST_DIR, 'legal', 'manifest.json'), readFileSync(join(LEGAL_DIR, 'manifest.json')));
+    for (const id of REQUIRED_DOCUMENTS) {
+      const archivo = legalManifest.documents.find((d) => d.id === id)?.archivo;
+      if (archivo) writeFileSync(join(DIST_DIR, 'legal', archivo), readFileSync(join(LEGAL_DIR, archivo)));
+    }
+  }
+}
 for (const file of readdirSync(DIST_DIR)) {
   if (!file.endsWith('.js')) continue;
   const filePath = join(DIST_DIR, file);
@@ -110,7 +127,7 @@ if (!url || !anonKey) {
   // SW-088b: opt-in, deployment-level — muestra el botón "Continuar con Google" del acceso del personal.
   // Solo el valor exacto 'true' lo enciende; el proveedor Google debe estar activo también en Supabase.
   const googleLogin = process.env.SUPABASE_GOOGLE_LOGIN === 'true';
-  const injected = { url, anonKey, municipality_id: process.env.SUPABASE_MUNICIPALITY_ID, hideDemo, googleLogin };
+  const injected = { url, anonKey, municipality_id: process.env.SUPABASE_MUNICIPALITY_ID, hideDemo, googleLogin, legalAcceptance: process.env.SMARTWASTE_LEGAL_ACCEPTANCE === 'true' };
   writeSupabaseConfigIntoIndexHtml(injected);
   // SW-097: la página pública /en-vivo necesita la misma config (solo usa url y anonKey).
   writeSupabaseConfigIntoIndexHtml(injected, EN_VIVO_HTML_PATH, './en-vivo.js');

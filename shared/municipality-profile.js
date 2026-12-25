@@ -6,11 +6,11 @@
 export const MAX_SIGNERS = 3;
 export const LOGO_MAX_SIDE = 320; // px del lado mayor
 export const LOGO_MAX_BYTES = 150 * 1024; // tope del data URL ya reducido
-const LIMITS = { officialName: 120, address: 160, phone: 30, email: 120, signerName: 80, signerRole: 60 };
+const LIMITS = { officialName: 120, address: 160, phone: 30, email: 120, signerName: 80, signerRole: 60, legalRepName: 80, legalRepRole: 60, legalContact: 160 };
 const LOGO_RE = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export const EMPTY_PROFILE = Object.freeze({ officialName: '', logo: '', address: '', phone: '', email: '', signers: [] });
+export const EMPTY_PROFILE = Object.freeze({ officialName: '', logo: '', address: '', phone: '', email: '', signers: [], legalRepName: '', legalRepRole: '', legalContact: '' });
 
 const text = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
@@ -28,13 +28,22 @@ export function normalizeProfile(raw) {
     address: text(r.address, LIMITS.address),
     phone: text(r.phone, LIMITS.phone),
     email: text(r.email, LIMITS.email),
-    signers
+    signers,
+    legalRepName: text(r.legalRepName, LIMITS.legalRepName),
+    legalRepRole: text(r.legalRepRole, LIMITS.legalRepRole),
+    legalContact: text(r.legalContact, LIMITS.legalContact)
   };
 }
 
 export function isProfileConfigured(profile) {
   const p = normalizeProfile(profile);
-  return Boolean(p.officialName || p.logo || p.address || p.phone || p.email || p.signers.length);
+  return Boolean(p.officialName || p.logo || p.address || p.phone || p.email || p.signers.length || p.legalRepName || p.legalRepRole || p.legalContact);
+}
+
+// H3: los datos que se insertan en los documentos legales (ver shared/legal-render.js). Sin cédula: solo lo mínimo.
+export function legalDataFromProfile(profile) {
+  const p = normalizeProfile(profile);
+  return { nombre_oficial: p.officialName, domicilio: p.address, representante_nombre: p.legalRepName, representante_cargo: p.legalRepRole, contacto_responsable: p.legalContact };
 }
 
 export function validateProfile(raw) {

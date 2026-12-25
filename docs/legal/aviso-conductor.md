@@ -31,4 +31,4 @@ Puedes pedir a tu ayuntamiento ver tus datos, corregirlos o cancelarlos. Te resp
 
 ## Contacto
 
-Tu ayuntamiento: [[POR DEFINIR: contacto del responsable en el ayuntamiento]]. Soporte de SmartWaste IA: [[POR DEFINIR: correo de soporte y privacidad]].
+Tu ayuntamiento: {{ayuntamiento.contacto_responsable}}. Soporte de SmartWaste IA: [[POR DEFINIR: correo de soporte y privacidad]].

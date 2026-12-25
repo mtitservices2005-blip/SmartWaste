@@ -7,8 +7,8 @@
       "vigencia": "2026-12-10",
       "estado": "borrador",
       "archivo": "acuerdo-tratamiento-datos.md",
-      "sha256": "8ab81077152d6e836314315bf488f196ddaed000d7c1b2fca694562adaba42ed",
-      "pendientes": 14
+      "sha256": "a917e8dbfc8e16ab01687c289ba569eb4c15b39accc5f0cb59364100dca30371",
+      "pendientes": 13
     },
     {
       "id": "aviso-conductor",
@@ -17,8 +17,8 @@
       "vigencia": "2026-12-10",
       "estado": "borrador",
       "archivo": "aviso-conductor.md",
-      "sha256": "809633dcb55994d185c49193143b525aa2835c346c6e47f59de1dfc21af1a45c",
-      "pendientes": 3
+      "sha256": "49722889d47f953ccd7c57dc451399127e8bc36fab176889dbf49367a6160f60",
+      "pendientes": 2
     },
     {
       "id": "aviso-mapa-publico",
@@ -37,8 +37,8 @@
       "vigencia": "2026-12-10",
       "estado": "borrador",
       "archivo": "contrato-servicio.md",
-      "sha256": "38ae19cbd269f3442de5c3b43c2f06446bd3231290f13bb2c29e061994fcbd6a",
-      "pendientes": 10
+      "sha256": "9b6a13a5e6fabd77692ec1b05de62d87d10059610ea52d4383f0aa09bfc779cb",
+      "pendientes": 9
     },
     {
       "id": "politica-privacidad",
