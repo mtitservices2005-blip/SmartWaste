@@ -73,7 +73,8 @@ assert.doesNotMatch(html, /checked/);
 
 // 7) Cableado real: app.js entrega una divulgación persistente (localStorage) al montar la app del conductor.
 const app = readFileSync('frontend/app.js', 'utf8').replace(/\r\n/g, '\n');
-assert.match(app, /smartwaste\.driver-location-disclosure\.v1/);
+assert.match(app, /shared\/driver-disclosure\.js/); // H6: la persistencia (clave por versión) vive en shared/driver-disclosure.js
+assert.match(readFileSync('shared/driver-disclosure.js', 'utf8'), /smartwaste\.driver-location-disclosure\.v2/);
 assert.match(app, /disclosure:/);
 assert.match(readFileSync('frontend/driver-app.js', 'utf8'), /data-driver-disclosure-accept/);
 console.log('sw107-location-disclosure OK');

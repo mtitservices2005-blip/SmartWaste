@@ -127,7 +127,12 @@ export function renderDriverDisclosure({ notificationText = 'SmartWaste está re
     <h1 id="driverDisclosureTitle">Ubicación en segundo plano</h1>
     <p>SmartWaste Conductor recoge la <strong>ubicación precisa de tu teléfono</strong> para mostrarle a tu ayuntamiento dónde va el camión, medir los kilómetros y verificar el avance de la ruta.</p>
     <p>Sigue funcionando en <strong>segundo plano</strong>, también con la pantalla apagada o con la app cerrada, pero <strong>solo durante una ruta que tú inicies</strong>. Mientras tanto verás la notificación "${e(notificationText)}". Al terminar la ruta, se detiene.</p>
-    <p>El público ve el camión en el mapa, nunca tu nombre. Puedes retirar el permiso cuando quieras desde los ajustes de Android, pero sin él no podemos registrar tu recorrido.</p>
+    <h2>Qué se registra</h2>
+    <p>Dónde estás, a qué velocidad vas y hacia dónde, con la fecha y la hora; el nivel de batería; y los datos de la ruta que tú registras, como el combustible. También se usan tu correo y tu teléfono de contacto que el ayuntamiento tiene registrados.</p>
+    <h2>Quién lo ve</h2>
+    <p>El personal autorizado de tu ayuntamiento, para seguir el camión y medir la ruta. El público ve el camión en el mapa, nunca tu nombre.</p>
+    <h2>Tus derechos</h2>
+    <p>Puedes pedirle a tu ayuntamiento ver tus datos, corregirlos o cancelarlos. Puedes retirar el permiso cuando quieras desde los ajustes de Android, pero sin él no podemos registrar tu recorrido.</p>
     <p class="sw-driver__fine">${policy}.</p>
     <button type="button" class="sw-driver__cta" data-driver-disclosure-accept>Entiendo y continuar</button>
     <button type="button" class="sw-driver__cta sw-driver__cta--ghost" data-driver-disclosure-decline>Ahora no</button>

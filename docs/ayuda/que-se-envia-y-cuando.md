@@ -29,3 +29,7 @@ Tu ayuntamiento ve el camión en su mapa. El público ve el camión en el mapa, 
 Puedes retirar el permiso de ubicación desde los ajustes de Android. Sin él, la app no puede registrar tu recorrido.
 
 La política de privacidad completa está en la ficha de la app. Si tienes dudas sobre tus datos, escríbenos con el enlace de abajo.
+
+## El aviso al iniciar
+
+La primera vez que inicias una ruta, la app te muestra un aviso con lo que se registra, quién lo ve y tus derechos, antes de que Android te pida el permiso de ubicación. Si el aviso cambia, te lo vuelve a mostrar una vez. Que lo hayas visto se guarda solo en tu teléfono; no se envía a ningún servidor.
