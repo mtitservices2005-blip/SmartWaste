@@ -43,6 +43,7 @@ import { renderMetricsReport, renderImpactReport } from '../shared/report-html.j
 import { printReport } from './report-print.js';
 import { initAuthGate, readSupabaseConfig, getAuthClient, isDriverApp } from './auth-gate.js';
 import { mountDriverApp } from './driver-app.js';
+import { createLocationDisclosure as createDriverDisclosure } from '../shared/driver-disclosure.js';
 import { fetchInspectionSettings, saveInspectionSettings, fetchVehicleInspectionState, submitInspection } from '../shared/inspection-data.js';
 import { normalizeInspectionSettings } from '../shared/inspection.js';
 import { fetchDefectsBoard, setDefectStatus, summarizeDefects } from '../shared/vehicle-defects.js';
@@ -4085,16 +4086,13 @@ async function hydrateMasterRealMunicipalities() {
   const again = document.getElementById('masterMunicipalities');
   if (again) again.innerHTML = renderMasterMunicipalities();
 }
-// SW-107: la aceptación de la divulgación de ubicación en segundo plano se recuerda en el teléfono.
-const DRIVER_DISCLOSURE_KEY = 'smartwaste.driver-location-disclosure.v1';
+// SW-107 / H6: la divulgación de ubicación en segundo plano (aviso al conductor) se recuerda en el teléfono,
+// por versión del aviso (shared/driver-disclosure.js). No se registra nada en el servidor.
 const DRIVER_PRIVACY_URL = 'https://mtitservices.net/soluciones/smartwaste/privacidad';
 function createLocationDisclosure() {
-  const read = () => { try { return window.localStorage.getItem(DRIVER_DISCLOSURE_KEY) === 'accepted'; } catch { return false; } };
-  return {
-    isAccepted: read,
-    accept: () => { try { window.localStorage.setItem(DRIVER_DISCLOSURE_KEY, 'accepted'); } catch { /* sin almacenamiento: se vuelve a preguntar */ } },
-    privacyUrl: window.SMARTWASTE_PRIVACY_URL || DRIVER_PRIVACY_URL
-  };
+  let storage = null;
+  try { storage = window.localStorage; } catch { /* sin almacenamiento */ }
+  return createDriverDisclosure({ storage, privacyUrl: window.SMARTWASTE_PRIVACY_URL || DRIVER_PRIVACY_URL });
 }
 // SW-108: aviso de nueva versión del APK. Solo actúa dentro de la app nativa y si el build trae la URL del manifiesto
 // (variable SMARTWASTE_UPDATE_BASE_URL al compilar); en el navegador o sin URL no hace nada.
