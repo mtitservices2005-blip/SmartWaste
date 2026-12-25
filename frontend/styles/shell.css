@@ -31,6 +31,10 @@ body { margin: 0; padding-left: 68px; }
   .topbar.sw-rail .sw-rail__brand, .topbar.sw-rail .sw-rail__demo { display: none; }
   .topbar.sw-rail .sw-rail__nav { flex-direction: row; gap: var(--space-1); }
   .topbar.sw-rail .sw-rail__foot { margin-top: 0; flex-direction: row; }
+  /* H5: con el icono de ayuda hay 8 controles; a 360–390px deben caber sin desbordar. */
+  .topbar.sw-rail { padding-inline: var(--space-2); }
+  .topbar.sw-rail .sw-rail__link { min-width: 38px; }
+  .topbar.sw-rail .sw-rail__foot { gap: var(--space-1); }
   .topbar.sw-rail .sw-rail__more { left: var(--space-3); right: var(--space-3); bottom: 72px; }
 }
 

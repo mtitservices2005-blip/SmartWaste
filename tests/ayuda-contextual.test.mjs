@@ -77,4 +77,5 @@ const real = JSON.parse(readFileSync('docs/ayuda/ayuda-map.json', 'utf8'));
 const articles = new Set(readdirSync('docs/ayuda').filter((f) => f.endsWith('.md')).map((f) => f.replace(/\.md$/, '')));
 for (const [screen, id] of Object.entries(real)) { assert.ok(SCREEN_KEYS.includes(screen), `pantalla desconocida en el mapa: ${screen}`); assert.ok(articles.has(id), `artículo inexistente para ${screen}: ${id}`); }
 assert.ok(Object.keys(real).length >= 5);
+assert.match(readFileSync('frontend/styles/shell.css', 'utf8'), /max-width: 820px[\s\S]*sw-rail__link \{ min-width: 38px/, 'riel móvil: los 8 controles caben a 360px');
 console.log('ayuda-contextual ok');
